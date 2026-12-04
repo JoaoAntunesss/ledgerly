@@ -1880,6 +1880,26 @@
       .forEach(function (e) { db.expenses.push({ id: uid(), date: back(e[0], e[1]), vendor: e[2], cat: e[3], amount: e[4], note: '' }); });
   }
 
+  /* revisão de interface: tira emojis de botões e títulos, dá nome aos campos e deixa as linhas clicáveis usar o teclado */
+  (function () {
+    var EMO = /^[\s\u2600-\u27BF\uFE0F\u200D\u{1F000}-\u{1FAFF}\u{E0020}-\u{E007F}\uFF0B]+(?=\S)/u, SEL = 'h1,h2,h3,button,.btn,.chip,.pick b,.tag,summary,label';
+    function clean(root) {
+      if (!root || !root.querySelectorAll) return;
+      root.querySelectorAll(SEL).forEach(function (el) {
+        if (el.closest('.eico,.tile,.themes,[data-theme-pick],.deco')) return;
+        var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null), n = w.nextNode();
+        while (n && !n.nodeValue.trim()) n = w.nextNode();
+        if (n && EMO.test(n.nodeValue) && /[A-Za-zÀ-ÿ0-9€]/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(EMO, '');
+      });
+      root.querySelectorAll('input[placeholder]:not([aria-label]),textarea[placeholder]:not([aria-label])').forEach(function (i) { if (!i.id || !document.querySelector('label[for="' + i.id + '"]')) i.setAttribute('aria-label', i.getAttribute('placeholder')); });
+      root.querySelectorAll('tr.click:not([tabindex]),.kpi[data-go]:not([tabindex])').forEach(function (r) { r.tabIndex = 0; r.setAttribute('role', 'link'); });
+    }
+    document.addEventListener('keydown', function (e) { var t = e.target; if ((e.key === 'Enter' || e.key === ' ') && t && t.matches && t.matches('tr.click,.kpi[data-go]')) { e.preventDefault(); t.click(); } });
+    var pend = false, run = function () { pend = false; clean(document.body); };
+    new MutationObserver(function () { if (!pend) { pend = true; setTimeout(run, 30); } }).observe(document.body, { childList: true, subtree: true });
+    setTimeout(run, 60);
+  })();
+
   applyTheme(); refreshCats(); applyMode(); runRecurring(); autoDebits(); route(); setTimeout(function () { writeDueCache(); armBackground(); }, 800); lock(); notifyDue(); setTimeout(runSync, 1500);
   if (!location.hash) location.hash = '#/';
 })();

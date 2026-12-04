@@ -61,7 +61,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 body[data-mode=home] .g-work,body[data-mode=work] .g-home{display:none!important}
 .sec2{margin:26px 0 12px;font-size:16px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}.chip{border:1px solid var(--line);background:var(--card);color:var(--text);padding:8px 14px;border-radius:99px;font:600 13px inherit;cursor:pointer}.chip:hover{border-color:var(--acc);color:var(--acc)}
-.hero{background:linear-gradient(135deg,var(--acc),#6f4cf0);color:#fff;border:0;padding:24px}.hero small{opacity:.85}.hero .big{font-size:clamp(34px,6vw,48px);font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:4px 0}.hero .big.neg{color:#ffd0d3}.hero .mut{color:rgba(255,255,255,.85)}.hero a{color:#fff}
+.hero{background:var(--acc);color:#fff;border:0;padding:24px}.hero small{opacity:.85}.hero .big{font-size:clamp(34px,6vw,48px);font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:4px 0}.hero .big.neg{color:#ffd0d3}.hero .mut{color:rgba(255,255,255,.85)}.hero a{color:#fff}
 .stack{display:flex;gap:3px;height:12px;border-radius:99px;overflow:hidden;margin-top:18px;background:rgba(255,255,255,.2)}.stack i{display:block;min-width:4px}
 .dn{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.donut{width:150px;height:150px;flex:none}.lg{flex:1;min-width:170px;display:grid;gap:8px}.lg div{display:flex;align-items:center;gap:8px}.lg i{width:10px;height:10px;border-radius:3px;flex:none}.lg span{flex:1}.lg em{font-style:normal;color:var(--mut);width:36px;text-align:right}
 .grid.g3{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
@@ -125,7 +125,7 @@ a{color:var(--acc)}.hero a,.btn,.chip,.srow,.mrow{color:inherit}#nav a,#tabbar a
 .stack i{transform-origin:left;animation:grow .8s both;animation-name:growx}@keyframes growx{from{transform:scaleX(0)}to{transform:none}}
 dialog[open]{animation:dlgin .24s cubic-bezier(.2,.8,.2,1)}dialog::backdrop{animation:fade .24s both}@keyframes fade{from{opacity:0}to{opacity:1}}
 .card,.chip,.btn,.pick,.qa,#nav a,.srow{transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease,border-color .18s ease,color .18s ease}
-.card.click:hover,.pick:hover,.qa:hover{transform:translateY(-2px);box-shadow:0 8px 22px color-mix(in srgb,var(--text) 14%,transparent)}
+.card.click:hover,.pick:hover,.qa:hover{box-shadow:0 8px 22px color-mix(in srgb,var(--text) 14%,transparent)}
 .btn:active,.chip:active,#fab:active,#tabbar .plus:active{transform:scale(.95)}
 #fab,#tabbar .plus{transition:transform .2s cubic-bezier(.3,1.5,.5,1),box-shadow .2s}#fab:hover{transform:rotate(90deg) scale(1.06)}
 #fab{animation:pop .5s .3s cubic-bezier(.3,1.5,.5,1) both}
@@ -149,7 +149,7 @@ details.cat[open] summary{background:var(--acc2);border-radius:10px}
 /* ---- theme gallery, decorations, cartoon style ---- */
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .tile{display:flex;flex-direction:column;gap:8px;align-items:flex-start;border:2px solid var(--line);background:var(--card);color:var(--text);border-radius:14px;padding:10px;cursor:pointer;font:inherit;transition:transform .15s,border-color .15s}
-.tile:hover{transform:translateY(-2px)}.tile.on{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+.tile:hover{border-color:var(--acc)}.tile.on{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
 .tile .sw{display:flex;align-items:flex-end;gap:5px;width:100%;height:46px;border-radius:9px;padding:6px}.tile .sw i{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.8)}
 input[type=color]{width:100%;height:42px;padding:3px;border-radius:10px;cursor:pointer}
 #deco{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:45}#deco span{position:absolute;top:0;opacity:.55;will-change:transform}
@@ -231,3 +231,12 @@ svg.ic{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .card.empty .eico svg.ic{width:46px;height:46px;stroke-width:1.4;color:var(--acc)}
 .lg a{display:contents;color:inherit;text-decoration:none}.lg a:hover span{text-decoration:underline}
 .kpi[data-go],.stack i[data-go]{cursor:pointer}.kpi[data-go]:hover{border-color:var(--acc)}
+
+/* revisão unslop/hallmark */
+#nav .sec{text-transform:none!important;letter-spacing:0!important;font-size:12px!important;font-weight:600!important}
+#toast{transition-property:opacity,transform!important}
+tr.click:focus-visible,.kpi[data-go]:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+html,body{overflow-x:clip}
+h1,h2{text-wrap:balance}.kpi b,.big,td.r b{font-variant-numeric:tabular-nums}
+.btn:active,.chip:active{transform:translateY(1px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
