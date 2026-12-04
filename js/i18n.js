@@ -202,6 +202,7 @@
   D['🎨 Colours & themes'] = '🎨 Cores e temas'; D['Colours & themes'] = 'Cores e temas'; D['🎨 Choose your look'] = '🎨 Escolhe o teu estilo'; D['Done'] = 'Concluído'; D['Main colour'] = 'Cor principal'; D['Background'] = 'Fundo'; D['Header colour 1'] = 'Cor do cabeçalho 1'; D['Header colour 2'] = 'Cor do cabeçalho 2'; D['Light or dark'] = 'Claro ou escuro'; D['Follow my device'] = 'Seguir o meu dispositivo'; D['Always light'] = 'Sempre claro'; D['Always dark'] = 'Sempre escuro'; D['Little decorations (snow, petals, friends…)'] = 'Pequenas decorações (neve, pétalas, bonecos…)'; D['On'] = 'Ligadas'; D['Off'] = 'Desligadas'; D['Caramel'] = 'Caramelo'; D['Forest'] = 'Floresta'; D['Christmas'] = 'Natal'; D['Halloween'] = 'Halloween'; D['Ocean'] = 'Oceano'; D['Lavender'] = 'Lavanda'; D['Sakura'] = 'Cerejeira'; D['Cartoon'] = 'Bonecos'; D['Midnight'] = 'Meia-noite'; D['Custom'] = 'Personalizado'; 
   D['Everyday'] = 'Dia a dia'; D['Anime-inspired'] = 'Estilo anime'; D['Seasons & occasions'] = 'Épocas e ocasiões'; D['Fun & night'] = 'Divertidos e noturnos'; D['Your own'] = 'O teu'; D['Neon Tokyo'] = 'Tóquio néon'; D['Kawaii'] = 'Kawaii'; D['Shōnen sunset'] = 'Pôr do sol shōnen'; D['Spirit forest'] = 'Floresta dos espíritos'; D['Ramen night'] = 'Noite de ramen'; D['Sky'] = 'Céu'; D['Retro arcade'] = 'Arcade retro'; D['Azulejo'] = 'Azulejo'; D['Portugal'] = 'Portugal'; D['Valentine'] = 'Dia dos Namorados'; D['Autumn'] = 'Outono'; D['Summer'] = 'Verão'; D['Space'] = 'Espaço'; D['Matcha'] = 'Matcha'; D['Coffee'] = 'Café'; D['New Year'] = 'Ano Novo'; 
   D['✅ This app is hosted on your Firebase project, so it is already connected. Just choose an encryption password.']='✅ Esta app está alojada no teu projeto Firebase, por isso já está ligada. Basta escolheres uma palavra-passe de cifra.';
+  F.push(['Invoice FT', 'Fatura FT'], ['Electricity · ', 'Luz · '], ['Water · ', 'Água · '], ['Gas · ', 'Gás · '], ['Insurance · ', 'Seguro · ']);
   D['Home'] = 'Início'; D['No bills yet']='Ainda sem contas'; D['No subscriptions yet']='Ainda sem subscrições'; D['No income yet']='Ainda sem rendimentos'; D['No loans yet']='Ainda sem créditos'; D['Nothing here yet']='Ainda não há nada aqui'; D['No shared groups yet']='Ainda sem grupos partilhados'; D['Nothing to remind you about']='Nada para lembrar'; D['No expenses yet']='Ainda sem despesas'; D['No invoices yet']='Ainda sem faturas'; D['No clients yet']='Ainda sem clientes'; D['✨ Try with demo data']='✨ Experimentar com dados de demonstração'; D['Try with demo data']='Experimentar com dados de demonstração';
   D['Sign in with Google and create']='Entrar com Google e criar'; D['Sign in with Google and join with a code']='Entrar com Google e usar um código'; D['Each person signs in with their own Google account. Only people who have the family code can open the shared space, and everything is encrypted with that code.']='Cada pessoa entra com a sua conta Google. Só quem tem o código de família consegue abrir o espaço partilhado, e tudo é encriptado com esse código.'; D['Choose a password with at least 6 characters']='Escolhe uma palavra-passe com pelo menos 6 caracteres'; D['Could not join the family space']='Não foi possível entrar no espaço de família';
   D['before it is stored online.']='antes de ser guardado online.'; D['before it is stored online, so the database only ever sees scrambled text.']='antes de ser guardado online, por isso a base de dados só vê texto baralhado.';
@@ -219,7 +220,7 @@
 
   D['All caught up'] = 'Tudo em dia';
   /* My bills (invoices and receipts read by AI) */
-  D['My bills'] = 'Faturas';
+  D['My bills'] = 'Faturas e contas';
   D['Summary'] = 'Resumo';
   D['Every invoice and receipt in one place'] = 'Todas as faturas e recibos num só sítio';
   D['Add an invoice or receipt'] = 'Adicionar fatura ou recibo';
@@ -426,6 +427,7 @@
   D['Summary'] = 'Resumo';
   D['Wealth & goals'] = 'Património e metas';
   D['Warranties & deadlines'] = 'Prazos e garantias';
+  D['Home'] = 'Início'; D['Paperwork'] = 'Papelada'; D['Work'] = 'Trabalho'; D['Colours & themes'] = 'Cores e temas'; D['Português'] = 'Português';
   F.push(['warranty saved with the invoice', 'garantia(s) guardada(s) com a fatura'], ['Warranty ends: ', 'Garantia termina: ']); F.sort(function (a, b) { return b[0].length - a[0].length; });
   function tr(v) {
     var t = v.trim(); if (!t) return v;

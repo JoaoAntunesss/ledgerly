@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var KEY = 'ledgerly.v1';
-  try { if (!localStorage.getItem('ledgerly.lang') && /^pt/i.test(navigator.language || '')) localStorage.setItem('ledgerly.lang', 'pt'); } catch (e) { }
+  try { if (!localStorage.getItem('ledgerly.lang')) localStorage.setItem('ledgerly.lang', 'pt'); } catch (e) { }
   var LOCALE = (function () { try { return localStorage.getItem('ledgerly.lang') === 'pt' ? 'pt-PT' : undefined; } catch (e) { return undefined; } })();
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var view = $('#view'), dlg = $('#dlg');
@@ -77,17 +77,17 @@
   /* ---------- views ---------- */
   var routes = { docs: docsPage, month: monthPage, irs: irsPage, warranties: warrantiesPage, dashboard: dashboard, spending: spending, invoices: invoices, invoice: invoiceDoc, edit: invoiceEdit, clients: clients, expenses: expenses, bills: bills, subs: subs, income: incomePage, loans: loansPage, wealth: wealth, reminders: reminders, split: split, vat: vatReport, settings: settings };
   function route() {
-    var h = location.hash.replace(/^#\/?/, '').split('/'), name = h[0] || 'docs';
-    if (!routes[name]) name = 'docs';
+    var h = location.hash.replace(/^#\/?/, '').split('/'), name = h[0] || 'dashboard';
+    if (!routes[name]) name = 'dashboard';
     document.querySelectorAll('#nav a').forEach(function (a) { a.classList.toggle('on', a.dataset.r === (name === 'invoice' || name === 'edit' ? 'invoices' : name)); });
     routes[name](h[1], h[2]); window.scrollTo(0, 0); view.dataset.page = name; document.title = 'Ledgerly'; tabOn(name); decorateEmpty(name); if (window.__fx) window.__fx.after(name);
   }
-  var EMPTY_ICON = { docs: '📥', bills: '🧾', subs: '🔁', income: '💰', loans: '🏦', wealth: '🎯', split: '🤝', reminders: '⏰', expenses: '💸', invoices: '📄', clients: '👥' };
+  var EMPTY_ICON = {"docs": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 13h4l1.5 3h5L16 13h4\"/><path d=\"M5.5 5h13L21 13v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6z\"/></svg>", "bills": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M13 2 4 14h7l-1 8 9-12h-7z\"/></svg>", "subs": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M17 2l3 3-3 3\"/><path d=\"M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3\"/><path d=\"M20 13v2a4 4 0 0 1-4 4H4\"/></svg>", "income": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><ellipse cx=\"9\" cy=\"7\" rx=\"6\" ry=\"3\"/><path d=\"M3 7v5c0 1.7 2.7 3 6 3s6-1.3 6-3V7\"/><path d=\"M9 15v2c0 1.7 2.7 3 6 3s6-1.3 6-3v-5c0-1.6-2.4-2.9-5.5-3\"/></svg>", "loans": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 9.5 12 4l9 5.5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18\"/></svg>", "wealth": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/></svg>", "split": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c.7-3.5 3.3-5.5 6.5-5.5s5.8 2 6.5 5.5\"/><path d=\"M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.5 3.5 5.2\"/></svg>", "reminders": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 3 4.5 6v5.5c0 4.5 3.2 8.3 7.5 9.5 4.3-1.2 7.5-5 7.5-9.5V6z\"/><path d=\"m9 12 2 2 4-4\"/></svg>", "expenses": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6 3h12v18l-3-2-3 2-3-2-3 2z\"/><path d=\"M9 8h6M9 12h6M9 16h3\"/></svg>", "invoices": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z\"/><path d=\"M14 3v5h5M9 13h6M9 17h4\"/></svg>", "clients": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c.8-4 4-6 8-6s7.2 2 8 6\"/></svg>"};
   var EMPTY_TITLE = { docs: 'All caught up', bills: 'No bills yet', subs: 'No subscriptions yet', income: 'No income yet', loans: 'No loans yet', wealth: 'Nothing here yet', split: 'No shared groups yet', reminders: 'Nothing to remind you about', expenses: 'No expenses yet', invoices: 'No invoices yet', clients: 'No clients yet' };
   function decorateEmpty(name) {
     view.querySelectorAll('.card.empty').forEach(function (e) {
       if (e.dataset.done) return; e.dataset.done = 1;
-      var ic = EMPTY_ICON[name] || '✨'; e.insertAdjacentHTML('afterbegin', '<div class="eico">' + ic + '</div><h3>' + (EMPTY_TITLE[name] || 'Nothing here yet') + '</h3>');
+      var ic = EMPTY_ICON[name] || EMPTY_ICON.docs; e.insertAdjacentHTML('afterbegin', '<div class="eico">' + ic + '</div><h3>' + (EMPTY_TITLE[name] || 'Nothing here yet') + '</h3>');
       var main = view.querySelector('.top .btn.p'), row = '<div class="ectas">';
       if (main) row += '<button class="btn p" data-ecta="main">' + main.textContent.replace(/^\+\s*/, '＋ ') + '</button>';
       var imp = Array.prototype.filter.call(view.querySelectorAll('.top .btn'), function (b) { return /photo|scan|import/i.test(b.textContent); })[0];
@@ -114,7 +114,7 @@
     var max = Math.max.apply(null, byM.map(function (b) { return Math.max(b.inc, b.exp); }).concat([1]));
     var mn = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
     var recent = db.invoices.slice().sort(function (a, b) { return (b.issue || '').localeCompare(a.issue || ''); }).slice(0, 5);
-    return '<h2 class="sec2">💼 Work</h2>' + '<div class="grid g4">' + kpi('Paid in ' + y, money(paid), 'ok') + kpi('Outstanding', money(out)) + kpi('Overdue', money(over), over ? 'bad' : '') + kpi('Expenses in ' + y, money(exp)) + (db.subs.length ? kpi('Subscriptions / month', money(db.subs.filter(function (x) { return x.active !== false; }).reduce(function (a, x) { return a + mineM(x); }, 0))) : '') + '</div>' +
+    return '<h2 class="sec2">Work</h2>' + '<div class="grid g4">' + kpi('Paid in ' + y, money(paid), 'ok" data-go="#/invoices') + kpi('Outstanding', money(out), '" data-go="#/invoices') + kpi('Overdue', money(over), (over ? 'bad' : '') + '" data-go="#/invoices') + kpi('Expenses in ' + y, money(exp), '" data-go="#/expenses') + (db.subs.length ? kpi('Subscriptions / month', money(db.subs.filter(function (x) { return x.active !== false; }).reduce(function (a, x) { return a + mineM(x); }, 0))) : '') + '</div>' +
       '<div class="card" style="margin-top:14px"><h2>Income vs expenses · ' + y + '</h2><div class="bar">' + byM.map(function (b, i) {
         return '<div><span class="bars"><i style="height:' + (b.inc / max * 100) + '%" title="Income ' + money(b.inc) + '"></i><i class="e" style="height:' + (b.exp / max * 100) + '%" title="Expenses ' + money(b.exp) + '"></i></span>' + mn[i] + '</div>';
       }).join('') + '</div><div class="legend"><span><i style="background:var(--acc)"></i>Income (net, by payment date)</span><span><i style="background:var(--line)"></i>Expenses</span></div></div>' +
@@ -177,36 +177,37 @@
   function dashboard() {
     var empty = !db.invoices.length && !db.expenses.length && !db.bills.length && !db.subs.length && !db.loans.length && !db.income.length && !db.accounts.length;
     var mode = db.settings.mode || 'both';
-    var html = '<div class="top"><div><h1>' + greeting() + (db.settings.name ? ', ' + esc(db.settings.name.split(' ')[0]) : '') + '</h1><div class="mut">' + new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }) + '</div></div></div>';
+    var html = '<div class="top"><div><h1>' + greeting() + (db.settings.name ? ', ' + esc(db.settings.name.split(' ').length <= 2 ? db.settings.name : db.settings.name.split(' ')[0]) : '') + '</h1><div class="mut">' + new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }) + '</div></div></div>';
     if (empty) { view.innerHTML = html + welcomeHtml(); wireWelcome(); return; }
     html += quickChips(); var warn = backupBanner() + alertsHtml(alerts());
     var o = overviewData();
     if (db.income.length || db.loans.length || db.subs.length || db.bills.length) {
-      var parts = [{ l: 'Loans', v: o.ln, c: 'var(--c1)' }, { l: 'Home bills', v: o.bl, c: 'var(--c2)' }, { l: 'Subscriptions', v: o.sb, c: 'var(--c3)' }, { l: 'Other expenses', v: o.ex, c: 'var(--c4)' }].filter(function (p) { return p.v > 0.5; });
+      var parts = [{ l: 'Loans', v: o.ln, c: 'var(--c1)', h: '#/loans' }, { l: 'Home bills', v: o.bl, c: 'var(--c2)', h: '#/bills' }, { l: 'Subscriptions', v: o.sb, c: 'var(--c3)', h: '#/subs' }, { l: 'Other expenses', v: o.ex, c: 'var(--c4)', h: '#/spending' }].filter(function (p) { return p.v > 0.5; });
       var flows = monthFlows(6), fmax = Math.max.apply(null, flows.map(function (f) { return Math.max(f.inc, f.out); }).concat([1]));
       html += '<div class="hero card"><div><small>' + (db.income.length ? 'Left over this month (estimate)' : 'Monthly costs (estimate)') + '</small><div class="big ' + (o.left < 0 && db.income.length ? 'neg' : '') + '">' + money(db.income.length ? o.left : o.out) + '</div>' +
         (db.income.length ? '<div class="mut">' + money(o.inc) + ' in · ' + money(o.out) + ' out · you keep ' + (o.inc ? Math.round(Math.max(0, o.left) / o.inc * 100) : 0) + '%' + '</div>' + (o.left > 0 ? '<div class="perday"><span>≈</span><b>' + money(o.left / daysLeft()) + '</b><span>per day to spend, until month end</span></div>' : '') : '<div class="mut">Add your <a href="#/income">income</a> to see what is left each month.</div>') + '</div>' +
-        '<div class="stack" role="img" aria-label="Where this month goes">' + parts.map(function (p) { return '<i style="flex:' + p.v + ';background:' + p.c + '" title="' + esc(p.l) + ' ' + money(p.v) + '"></i>'; }).join('') + '</div></div>';
-      html += '<div style="margin-top:14px">' + warn + '</div>'; warn = ''; html += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2 style="display:flex;justify-content:space-between">Where your money goes<a href="#/spending" style="font-size:13px;font-weight:600">Details →</a></h2><div class="dn">' + donut(parts, 'per month', money(o.out)) + '<div class="lg">' + parts.map(function (p) { return '<div><i style="background:' + p.c + '"></i><span>' + esc(p.l) + '</span><b>' + money(p.v) + '</b><em>' + Math.round(p.v / (o.out || 1) * 100) + '%</em></div>'; }).join('') + '</div></div></div>' +
+        '<div class="stack" role="img" aria-label="Where this month goes">' + parts.map(function (p) { return '<i data-go="' + p.h + '" style="flex:' + p.v + ';background:' + p.c + '" title="' + esc(p.l) + ' ' + money(p.v) + '"></i>'; }).join('') + '</div></div>';
+      html += '<div style="margin-top:14px">' + warn + '</div>'; warn = ''; html += '<div class="grid g2" style="margin-top:14px"><div class="card"><h2 style="display:flex;justify-content:space-between">Where your money goes<a href="#/spending" style="font-size:13px;font-weight:600">Details →</a></h2><div class="dn">' + donut(parts, 'per month', money(o.out)) + '<div class="lg">' + parts.map(function (p) { return '<div><a href="' + p.h + '"><i style="background:' + p.c + '"></i><span>' + esc(p.l) + '</span></a><b>' + money(p.v) + '</b><em>' + Math.round(p.v / (o.out || 1) * 100) + '%</em></div>'; }).join('') + '</div></div></div>' +
         '<div class="card"><h2>Last 6 months</h2><div class="bar" style="height:150px">' + flows.map(function (f) { return '<div><span class="bars"><i style="background:var(--c4);height:' + f.inc / fmax * 100 + '%" title="In ' + money(f.inc) + '"></i><i class="e" style="height:' + f.out / fmax * 100 + '%;background:var(--c2)" title="Out ' + money(f.out) + '"></i></span>' + f.label + '</div>'; }).join('') + '</div><div class="legend"><span><i style="background:var(--c4)"></i>Money in</span><span><i style="background:var(--c2)"></i>Money out</span></div></div></div>';
     }
     html += warn;
     var nw = db.accounts.length ? netWorth() : null;
     var small = [];
-    if (nw != null) small.push(kpi('Net worth', money(nw), nw >= 0 ? 'ok' : 'bad'));
-    if (db.goals.length) { var g = db.goals[0], r = Math.round(Math.min(1, g.saved / g.target) * 100); small.push(kpi('Goal: ' + esc(g.name), r + '%')); }
-    if (db.loans.length) small.push(kpi('Still owed on loans', money(db.loans.reduce(function (a, L) { return a + loanInfo(L).bal; }, 0))));
+    if (nw != null) small.push(kpi('Net worth', money(nw), (nw >= 0 ? 'ok' : 'bad') + '" data-go="#/wealth'));
+    if (db.goals.length) { var g = db.goals[0], r = Math.round(Math.min(1, g.saved / g.target) * 100); small.push(kpi('Goal: ' + esc(g.name), r + '%', '" data-go="#/wealth')); }
+    if (db.loans.length) small.push(kpi('Still owed on loans', money(db.loans.reduce(function (a, L) { return a + loanInfo(L).bal; }, 0)), '" data-go="#/loans'));
     if (small.length) html += '<div class="grid g4" style="margin-top:14px">' + small.join('') + '</div>';
     html += upcomingHtml();
     if (mode !== 'home') html += bizHtml();
     view.innerHTML = html; wireWelcome();
+    view.querySelectorAll('[data-go]').forEach(function (e) { e.onclick = function () { location.hash = e.dataset.go; }; });
   }
   function wireWelcome() {
     view.querySelectorAll('[data-mode]').forEach(function (b) { b.onclick = function () { db.settings.mode = b.dataset.mode; save(); applyMode(); location.hash = b.dataset.mode === 'work' ? '#/invoices' : '#/bills'; toast(b.dataset.mode === 'work' ? 'Add your business details in Settings, then create an invoice' : 'Add your first bill — or import a photo/PDF'); }; });
     var wd = $('#wdemo'); if (wd) wd.onclick = function () { demo(); save(); route(); };
     view.querySelectorAll('[data-q]').forEach(function (b) { b.onclick = function () { quickAdd(b.dataset.q); }; });
   }
-  function applyMode() { var lb = $('#langbtn'); if (lb) lb.textContent = '🌐 ' + (LOCALE ? 'English' : 'Português'); document.body.dataset.mode = db.settings.mode || (db.invoices.length || db.clients.length ? 'both' : 'home'); }
+  function applyMode() { var lb = $('#langbtn'); if (lb) lb.textContent = (LOCALE ? 'English' : 'Português'); document.body.dataset.mode = db.settings.mode || (db.invoices.length || db.clients.length ? 'both' : 'home'); }
   function quickAdd(k) {
     var go = function (hash, sel, wait) { if (location.hash !== hash) location.hash = hash; else route(); setTimeout(function () { var e = $(sel); if (e) e.click(); }, wait || 80); };
     if (dlg.open) dlg.close('x');
@@ -942,7 +943,7 @@
     view.querySelectorAll('[data-rc]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); var n = db.settings.cats[+a.dataset.rc]; db.settings.cats.splice(+a.dataset.rc, 1); save(); refreshCats(); toast('Removed “' + n + '”. Past entries keep it.'); settings(); }; });
   }
   function extraSettingsHtml() {
-    var pd = pinData(), lang = lsGet(LANGKEY) || 'en', nperm = ('Notification' in window) ? Notification.permission : 'unsupported';
+    var pd = pinData(), lang = lsGet(LANGKEY) || 'pt', nperm = ('Notification' in window) ? Notification.permission : 'unsupported';
     return '<div class="card" style="margin-top:14px"><h2>Security & automatic backup</h2>' +
       '<div class="row"><button class="btn" id="pin">' + (pd ? 'Change / remove PIN' : 'Set a PIN lock') + '</button>' + (fsOk() ? '<button class="btn" id="autobk">' + (dirH ? 'Change backup folder' : 'Choose backup folder') + '</button>' + (dirH && bkState === 'needs-permission' ? '<button class="btn p" id="regrant">Re-enable auto backup</button>' : '') : '') + '</div>' +
       '<p class="mut" style="margin:10px 0 0;font-size:12px">The PIN hides the app after 5 minutes idle or when you return after a minute away. It is a screen lock, not encryption — anyone with access to this browser profile could still read the stored data, so also lock your device.' +
@@ -1432,8 +1433,8 @@
 
   var docsTab = 'pay', docsFilter = { k: '', m: '', q: '' };
   function docsPage(arg, id) {
-    if (arg === 'pay' && id) { if (markPaid(id)) toast('Marked as paid ✓'); location.replace('#/'); return; }
-    if (arg === 'shared') { takeShared(); location.replace('#/'); return; }
+    if (arg === 'pay' && id) { if (markPaid(id)) toast('Marked as paid ✓'); location.replace('#/docs'); return; }
+    if (arg === 'shared') { takeShared(); location.replace('#/docs'); return; }
     autoDebits();
     var L = allDocs(), unpaid = L.filter(function (o) { return !isPaid(o.x); }).sort(function (a, b) { return (a.x.due || '9999').localeCompare(b.x.due || '9999'); });
     var mk = today().slice(0, 7), month = L.filter(function (o) { return docDate(o).slice(0, 7) === mk; });
@@ -1633,7 +1634,7 @@
       docReview({ kind: 'other', date: today(), status: 'topay', fields: [], warranty: [] }, null, f);
     });
   }
-  function doneDoc() { docQueue.shift(); if (docQueue.length) setTimeout(nextDoc, 300); else { var h = (location.hash || '#/').replace(/^#\/?/, ''); if (!h || /^docs/.test(h)) docsPage(); else if (/^warranties/.test(h)) warrantiesPage(); } }
+  function doneDoc() { docQueue.shift(); if (docQueue.length) setTimeout(nextDoc, 300); else { var h = (location.hash || '#/').replace(/^#\/?/, ''); if (/^docs/.test(h)) docsPage(); else if (/^warranties/.test(h)) warrantiesPage(); } }
   function busy(msg, small) {
     var b = $('#busy'); if (!b) { b = document.createElement('div'); b.id = 'busy'; document.body.appendChild(b); }
     if (!msg) { b.classList.remove('on'); return; } b.innerHTML = '<div><i></i><p style="margin:0">' + esc(msg) + (small ? '<br><small class="mut">' + esc(small) + '</small>' : '') + '</p></div>'; b.classList.add('on');
@@ -1845,30 +1846,38 @@
   window.__ledgerly.parseReceipt = function (t) { return parseReceipt(t); };
 
   function demo() {
-    var y = new Date().getFullYear(), d = function (m, day) { return y + '-' + String(m).padStart(2, '0') + '-' + String(day).padStart(2, '0'); };
+    var T = today(), y = new Date().getFullYear(), back = function (m, day) { var x = addMonths(T, -m); return x.slice(0, 8) + String(day).padStart(2, '0'); };
     db = JSON.parse(JSON.stringify(DEFAULTS));
-    db.settings.name = 'Northwind Studio'; db.settings.taxId = 'PT 123 456 789'; db.settings.address = '12 Harbour Street\n1000-001 Lisbon'; db.settings.email = 'hello@northwind.example'; db.settings.iban = 'PT50 0000 0000 0000 0000 0000 0';
-    var a = { id: uid(), name: 'Acme Corp', email: 'billing@acme.example', taxId: 'DE 811 000 000', address: '1 Industrial Way\nBerlin' }, b = { id: uid(), name: 'Blue Fox Ltd', email: 'ap@bluefox.example', taxId: '', address: '8 Orchard Road\nLondon' };
+    db.settings.name = 'Estúdio Norte'; db.settings.taxId = 'PT 512 345 678'; db.settings.address = 'Rua de Cedofeita, 120\n4050-174 Porto'; db.settings.email = 'ola@estudionorte.pt'; db.settings.iban = 'PT50 0000 0000 0000 0000 0000 0'; db.settings.prefix = 'FT';
+    var a = { id: uid(), name: 'Padaria Central, Lda.', email: 'contabilidade@padariacentral.pt', taxId: 'PT 509 111 222', address: 'Av. da Boavista, 900\n4100-112 Porto' }, b = { id: uid(), name: 'Atelier Azul', email: 'geral@atelierazul.pt', taxId: 'PT 516 333 444', address: 'Rua das Flores, 33\n4050-262 Porto' };
     db.clients.push(a, b);
-    var mk = function (n, c, issue, st, items) { var i = { id: uid(), number: db.settings.prefix + '-' + y + '-' + String(n).padStart(3, '0'), clientId: c.id, issue: issue, due: addDays(issue, 30), status: st, currency: 'EUR', items: items, notes: db.settings.footer }; if (st === 'paid') i.paidOn = addDays(issue, 18); db.invoices.push(i); };
-    mk(1, a, d(1, 15), 'paid', [{ d: 'Website redesign', q: 1, p: 2400, v: 23 }]);
-    mk(2, b, d(2, 10), 'paid', [{ d: 'Brand workshop (days)', q: 3, p: 650, v: 23 }]);
-    mk(3, a, d(3, 20), 'paid', [{ d: 'Monthly retainer', q: 1, p: 900, v: 23 }]);
-    mk(4, b, d(4, 8), 'paid', [{ d: 'Landing page', q: 1, p: 1500, v: 23 }, { d: 'Copywriting', q: 4, p: 80, v: 23 }]);
-    mk(5, a, d(5, 2), 'paid', [{ d: 'Monthly retainer', q: 1, p: 900, v: 23 }]);
-    mk(6, b, d(6, 14), 'sent', [{ d: 'Design system', q: 5, p: 700, v: 23 }]);
-    mk(7, a, addDays(today(), -50), 'sent', [{ d: 'Consulting', q: 6, p: 120, v: 23 }]);
-    mk(8, b, today(), 'draft', [{ d: 'Quarterly review', q: 1, p: 450, v: 23 }]);
-    var el = [[1, 212, 0.158], [2, 198, 0.158], [3, 205, 0.159], [4, 176, 0.159], [5, 160, 0.171], [6, 150, 0.172], [7, 171, 0.172], [8, 184, 0.186], [9, 168, 0.187]];
-    el.forEach(function (e) { db.bills.push({ id: uid(), type: 'electricity', provider: 'EDP', date: (y - 0) + '-' + String(e[0]).padStart(2, '0') + '-05', usage: e[1], amount: round2(e[1] * e[2] + 9.4), note: '' }); });
-    [[1, 14, 2.1], [3, 15, 2.1], [5, 13, 2.35], [7, 18, 2.35], [9, 16, 2.6]].forEach(function (e) { db.bills.push({ id: uid(), type: 'water', provider: 'Águas', date: y + '-' + String(e[0]).padStart(2, '0') + '-12', usage: e[1], amount: round2(e[1] * e[2] + 6.8), note: '' }); });
-    db.income.push({ id: uid(), source: 'Salary', amount: 1450, cycle: 'monthly', day: 25, active: true, note: '' }, { id: uid(), source: 'Holiday pay', amount: 1450, cycle: 'yearly', day: 0, active: true, note: '' });
-    db.loans.push({ id: uid(), name: 'Car loan', lender: 'Bank', principal: 12000, rate: 6.5, term: 60, payment: 0, start: addMonths(today(), -18), note: '' }, { id: uid(), name: 'Mortgage', lender: 'Bank', principal: 140000, rate: 3.9, term: 360, payment: 0, start: addMonths(today(), -36), note: '' });
-    [['Netflix', 'streaming', 13.99, 'monthly', 1, [11.99, 13.99]], ['Spotify Family', 'music', 17.99, 'monthly', 3, [15.99, 17.99]], ['Disney+', 'streaming', 8.99, 'monthly', 1, [8.99]], ['IPTV', 'iptv', 12, 'monthly', 1, [12]], ['iCloud+', 'cloud', 2.99, 'monthly', 1, [2.99]], ['Domain', 'domain', 14, 'yearly', 1, [14]], ['Gym', 'fitness', 29.9, 'monthly', 1, [29.9]]].forEach(function (u, i) {
-      db.subs.push({ id: uid(), name: u[0], cat: u[1], amount: u[2], cycle: u[3], people: u[4], next: addDays(today(), 2 + i * 4), active: true, trial: false, note: '', history: u[5].map(function (a, k) { return { d: addDays(today(), -200 + k * 150), a: a }; }) });
+    var n = 0, mk = function (c, issue, st, items) { n++; var i = { id: uid(), number: db.settings.prefix + '-' + issue.slice(0, 4) + '-' + String(n).padStart(3, '0'), clientId: c.id, issue: issue, due: addDays(issue, 30), status: st, currency: 'EUR', items: items, notes: db.settings.footer }; if (st === 'paid') i.paidOn = addDays(issue, 18); db.invoices.push(i); };
+    mk(a, back(8, 15), 'paid', [{ d: 'Novo site com marcações', q: 1, p: 1200, v: 23 }]);
+    mk(b, back(7, 10), 'paid', [{ d: 'Identidade visual', q: 1, p: 850, v: 23 }]);
+    mk(a, back(6, 20), 'paid', [{ d: 'Manutenção mensal', q: 1, p: 120, v: 23 }]);
+    mk(b, back(5, 8), 'paid', [{ d: 'Página de campanha', q: 1, p: 600, v: 23 }, { d: 'Textos', q: 4, p: 40, v: 23 }]);
+    mk(a, back(4, 2), 'paid', [{ d: 'Manutenção mensal', q: 1, p: 120, v: 23 }]);
+    mk(b, back(3, 14), 'paid', [{ d: 'Loja online', q: 1, p: 1800, v: 23 }]);
+    mk(a, back(2, 5), 'paid', [{ d: 'Manutenção mensal', q: 1, p: 120, v: 23 }]);
+    mk(b, addDays(T, -41), 'sent', [{ d: 'Fotografia de produto (horas)', q: 6, p: 45, v: 23 }]);
+    mk(a, addDays(T, -9), 'sent', [{ d: 'Manutenção mensal', q: 1, p: 120, v: 23 }]);
+    mk(b, T, 'draft', [{ d: 'Revisão trimestral', q: 1, p: 150, v: 23 }]);
+    var bill = function (type, prov, m, day, usage, amount, extra) { var o = { id: uid(), type: type, provider: prov, date: back(m, day), usage: usage, amount: round2(amount), note: '' }; for (var k in extra || {}) o[k] = extra[k]; db.bills.push(o); return o; };
+    [[9, 212, 0.158], [8, 198, 0.158], [7, 176, 0.159], [6, 160, 0.171], [5, 150, 0.172], [4, 171, 0.172], [3, 184, 0.186], [2, 196, 0.187], [1, 221, 0.189]].forEach(function (e) { bill('electricity', 'EDP Comercial', e[0], 5, e[1], e[1] * e[2] + 9.4); });
+    [[8, 14, 2.1], [6, 15, 2.1], [4, 13, 2.35], [2, 16, 2.35]].forEach(function (e) { bill('water', 'Águas do Porto', e[0], 12, e[1], e[1] * e[2] + 6.8); });
+    for (var m = 8; m >= 1; m--) bill('internet', 'MEO', m, 8, '', 44.99);
+    // contas deste mês ainda por pagar
+    bill('electricity', 'EDP Comercial', 0, Math.max(1, Math.min(28, +T.slice(8, 10) - 1)), 236, 236 * 0.189 + 9.4, { paid: false, due: addDays(T, 6), doc: { ent: '21312', ref: '123 456 789', number: 'FT 2026/88123' } });
+    bill('water', 'Águas do Porto', 0, Math.max(1, Math.min(28, +T.slice(8, 10) - 2)), 17, 17 * 2.35 + 6.8, { paid: false, due: addDays(T, 11) });
+    bill('internet', 'MEO', 0, Math.max(1, Math.min(28, +T.slice(8, 10) - 3)), '', 44.99, { paid: false, due: addDays(T, 3), method: 'dd' });
+    bill('insurance', 'Fidelidade', 0, Math.max(1, Math.min(28, +T.slice(8, 10) - 4)), '', 186.4, { paid: false, due: addDays(T, 15), note: 'Seguro multirriscos (anual)' });
+    db.income.push({ id: uid(), source: 'Salário', amount: 1520, cycle: 'monthly', day: 25, active: true, note: '' }, { id: uid(), source: 'Salário (Ana)', amount: 1240, cycle: 'monthly', day: 28, active: true, note: '' }, { id: uid(), source: 'Subsídio de Natal', amount: 1520, cycle: 'yearly', day: 0, active: true, note: '' });
+    db.loans.push({ id: uid(), name: 'Crédito habitação', lender: 'CGD', principal: 120000, rate: 3.6, term: 360, payment: 0, start: addMonths(T, -40), note: '' }, { id: uid(), name: 'Crédito automóvel', lender: 'Cetelem', principal: 9000, rate: 7.9, term: 60, payment: 0, start: addMonths(T, -14), note: '' });
+    [['Netflix', 'streaming', 13.99, 'monthly', 1, [11.99, 13.99]], ['Spotify Duo', 'music', 14.99, 'monthly', 2, [12.99, 14.99]], ['Disney+', 'streaming', 8.99, 'monthly', 1, [8.99]], ['Google One', 'cloud', 1.99, 'monthly', 1, [1.99]], ['Domínio .pt', 'domain', 14, 'yearly', 1, [14]], ['Ginásio', 'fitness', 34.9, 'monthly', 1, [29.9, 34.9]]].forEach(function (u, i) {
+      db.subs.push({ id: uid(), name: u[0], cat: u[1], amount: u[2], cycle: u[3], people: u[4], next: addDays(T, 2 + i * 4), active: true, trial: false, note: '', history: u[5].map(function (a, k) { return { d: addDays(T, -200 + k * 150), a: a }; }) });
     });
-    [[d(1, 5), 'Figma', 'Software', 15], [d(2, 3), 'Co-working space', 'Office', 190], [d(3, 12), 'Laptop', 'Equipment', 1499], [d(4, 22), 'Train tickets', 'Travel', 86.5], [d(5, 9), 'Ads', 'Marketing', 240], [d(6, 1), 'Accountant', 'Services', 120]]
-      .forEach(function (e) { db.expenses.push({ id: uid(), date: e[0], vendor: e[1], cat: e[2], amount: e[3], note: '' }); });
+    [[7, 3, 'Adobe', 'Software', 24.59], [6, 3, 'Co-working Porto', 'Office', 150], [5, 12, 'Portátil', 'Equipment', 1199], [4, 22, 'Comboio Lisboa', 'Travel', 64.5], [3, 9, 'Anúncios Instagram', 'Marketing', 90], [2, 1, 'Contabilista', 'Services', 120], [1, 1, 'Contabilista', 'Services', 120]]
+      .forEach(function (e) { db.expenses.push({ id: uid(), date: back(e[0], e[1]), vendor: e[2], cat: e[3], amount: e[4], note: '' }); });
   }
 
   applyTheme(); refreshCats(); applyMode(); runRecurring(); autoDebits(); route(); setTimeout(function () { writeDueCache(); armBackground(); }, 800); lock(); notifyDue(); setTimeout(runSync, 1500);

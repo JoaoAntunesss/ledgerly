@@ -221,3 +221,13 @@ label.qa{cursor:pointer}
 @media (max-width:640px){.cd{border-radius:8px;padding:3px}.cd i{font-size:9px}}
 .cap1::first-letter{text-transform:uppercase}
 .cal{max-width:760px;margin-left:auto;margin-right:auto}
+
+/* ícones de linha (substituem os emojis da navegação) */
+svg.ic{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#nav a{gap:11px}#nav a span{min-width:0}
+#srch svg.ic{width:16px;height:16px;vertical-align:-3px}
+#tabbar i svg.ic{width:23px;height:23px;display:block}
+#tabbar .plus svg.ic,#fab svg.ic{width:26px;height:26px;stroke:var(--onacc,#fff)}
+.card.empty .eico svg.ic{width:46px;height:46px;stroke-width:1.4;color:var(--acc)}
+.lg a{display:contents;color:inherit;text-decoration:none}.lg a:hover span{text-decoration:underline}
+.kpi[data-go],.stack i[data-go]{cursor:pointer}.kpi[data-go]:hover{border-color:var(--acc)}

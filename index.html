@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-PT">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,44 +15,44 @@
 <div class="app">
   <nav id="nav">
     <div class="logo"><span>L</span>edgerly</div>
-    <button id="srch" data-act="search">🔍 <span>Search</span><kbd>Ctrl K</kbd></button>
-    <small class="sec">Day to day</small>
-    <a href="#/" data-r="docs">📥 My bills</a>
-    <a href="#/month" data-r="month">📅 Month</a>
-    <a href="#/warranties" data-r="warranties">🛡️ Warranties</a>
-    <a href="#/irs" data-r="irs">🏛️ IRS</a>
+    <button id="srch" data-act="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg> <span>Search</span><kbd>Ctrl K</kbd></button>
+    <a href="#/" data-r="dashboard"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
+    <a href="#/docs" data-r="docs"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h4l1.5 3h5L16 13h4"/><path d="M5.5 5h13L21 13v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6z"/></svg><span>My bills</span></a>
+    <a href="#/month" data-r="month"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Month</span></a>
+    <small class="sec g-home">Home & family</small>
+    <a class="g-home" href="#/spending" data-r="spending"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Spending</span></a>
+    <a class="g-home" href="#/bills" data-r="bills"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span>Utilities</span></a>
+    <a class="g-home" href="#/subs" data-r="subs"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg><span>Subscriptions</span></a>
+    <a class="g-home" href="#/split" data-r="split"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.7-3.5 3.3-5.5 6.5-5.5s5.8 2 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.5 3.5 5.2"/></svg><span>Split expenses</span></a>
     <small class="sec g-home">Money</small>
-    <a class="g-home" href="#/spending" data-r="spending">📊 Spending</a>
-    <a class="g-home" href="#/bills" data-r="bills">🧾 Utilities</a>
-    <a class="g-home" href="#/subs" data-r="subs">🔁 Subscriptions</a>
-    <a class="g-home" href="#/wealth" data-r="wealth">🎯 Wealth & goals</a>
-    <a class="g-home" href="#/income" data-r="income">💰 Income</a>
-    <a class="g-home" href="#/loans" data-r="loans">🏦 Loans</a>
-    <a class="g-home" href="#/split" data-r="split">🤝 Split expenses</a>
-    <a class="g-home" href="#/reminders" data-r="reminders">⏰ Warranties & deadlines</a>
-    <a href="#/dashboard" data-r="dashboard">🏠 Summary</a>
+    <a class="g-home" href="#/income" data-r="income"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v5c0 1.7 2.7 3 6 3s6-1.3 6-3V7"/><path d="M9 15v2c0 1.7 2.7 3 6 3s6-1.3 6-3v-5c0-1.6-2.4-2.9-5.5-3"/></svg><span>Income</span></a>
+    <a class="g-home" href="#/loans" data-r="loans"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5 12 4l9 5.5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/></svg><span>Loans</span></a>
+    <a class="g-home" href="#/wealth" data-r="wealth"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>Wealth & goals</span></a>
+    <small class="sec">Paperwork</small>
+    <a href="#/irs" data-r="irs"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21h16M6 18V11M10 18V11M14 18V11M18 18V11M3 8.5 12 4l9 4.5z"/></svg><span>IRS</span></a>
+    <a href="#/reminders" data-r="reminders"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.5 3.2 8.3 7.5 9.5 4.3-1.2 7.5-5 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Warranties & deadlines</span></a>
     <small class="sec g-work">Work</small>
-    <a class="g-work" href="#/invoices" data-r="invoices">📄 Invoices</a>
-    <a class="g-work" href="#/clients" data-r="clients">👥 Clients</a>
-    <a class="g-work" href="#/expenses" data-r="expenses">💸 Expenses</a>
-    <a class="g-work" href="#/vat" data-r="vat">📊 VAT report</a>
+    <a class="g-work" href="#/invoices" data-r="invoices"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Invoices</span></a>
+    <a class="g-work" href="#/clients" data-r="clients"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6 8-6s7.2 2 8 6"/></svg><span>Clients</span></a>
+    <a class="g-work" href="#/expenses" data-r="expenses"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span>Expenses</span></a>
+    <a class="g-work" href="#/vat" data-r="vat"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg><span>VAT report</span></a>
     <small class="sec">&nbsp;</small>
-    <a href="#/settings" data-r="settings">⚙️ Settings</a>
-    <button class="btn s" data-act="theme" style="margin:10px 10px 0">🎨 Colours & themes</button>
-    <button class="btn s" data-act="lang" id="langbtn" style="margin:10px 10px 0">🌐 Português</button>
+    <a href="#/settings" data-r="settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></a>
+    <button class="btn s" data-act="theme" style="margin:10px 10px 0">Colours & themes</button>
+    <button class="btn s" data-act="lang" id="langbtn" style="margin:10px 10px 0">Português</button>
     <button class="btn s" id="installbtn" data-act="install" hidden style="margin:10px 10px 0">📲 Install app</button>
     <p class="note">Your data never leaves this browser. Back it up in Settings.</p>
   </nav>
   <main id="view"></main>
 </div>
 <dialog id="dlg"></dialog>
-<button id="fab" data-act="adddoc" aria-label="Add an invoice">📷</button>
+<button id="fab" data-act="adddoc" aria-label="Add an invoice"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></button>
 <nav id="tabbar" aria-label="Main">
-  <a href="#/" data-r="docs"><i>📥</i><span>My bills</span></a>
-  <a href="#/month" data-r="month"><i>📅</i><span>Month</span></a>
-  <button data-act="adddoc" class="plus" aria-label="Add an invoice">📷</button>
-  <a href="#/wealth" data-r="wealth"><i>🎯</i><span>Wealth</span></a>
-  <button data-act="more"><i>☰</i><span>More</span></button>
+  <a href="#/" data-r="dashboard"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></i><span>Home</span></a>
+  <a href="#/docs" data-r="docs" class="tb"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h4l1.5 3h5L16 13h4"/><path d="M5.5 5h13L21 13v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6z"/></svg></i><span>Invoices</span></a>
+  <button data-act="adddoc" class="plus" aria-label="Add an invoice"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></button>
+  <a href="#/month" data-r="month"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></i><span>Month</span></a>
+  <button data-act="more"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></i><span>More</span></button>
 </nav>
 <div id="toast" role="status"></div>
 <script src="js/config.js"></script>
