@@ -289,7 +289,7 @@
     var k = spendMonth || today().slice(0, 7), cur = monthData(k), prev = monthData(shiftMonth(k, -1)), rows = Object.keys(cur.cats).map(function (c) { return cur.cats[c]; }).sort(function (a, b) { return b.amt - a.amt; });
     var dT = pctD(cur.total, prev.total), max = rows.length ? rows[0].amt : 1, grpT = { bill: 0, sub: 0, loan: 0, buy: 0 }; rows.forEach(function (r) { grpT[r.grp] += r.amt; });
     var GN = { bill: 'Home bills', sub: 'Subscriptions', loan: 'Loans', buy: 'Purchases' };
-    var h = '<div class="top"><h1>Spending</h1><div class="row"><button class="btn" id="pm" aria-label="Previous month">‹</button><b style="min-width:130px;text-align:center;text-transform:capitalize">' + monthName(k) + '</b><button class="btn" id="nm" aria-label="Next month">›</button><button class="btn p" id="newp">+ Purchase</button></div></div>';
+    var h = '<div class="top"><h1>Spending</h1><div class="row"><button class="btn" id="pm" aria-label="Previous month">‹</button><b style="min-width:130px;text-align:center;text-transform:capitalize">' + monthName(k) + '</b><button class="btn" id="nm" aria-label="Next month">›</button><button class="btn" id="ckp" type="button">Import from Cockpit</button><button class="btn p" id="newp">+ Purchase</button></div></div>';
     h += '<div class="grid g4"><div class="card kpi"><small>Spent in ' + monthName(k) + '</small><b>' + money(cur.total) + '</b>' + (dT != null ? '<small class="' + (dT > 0 ? 'neg' : 'pos') + '">' + (dT > 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(dT)) + '% vs ' + monthName(shiftMonth(k, -1)) + '</small>' : '') + '</div>' +
       Object.keys(grpT).filter(function (g) { return grpT[g] > 0; }).map(function (g) { return '<div class="card kpi"><small><i class="dot" style="background:' + GRP[g] + '"></i>' + GN[g] + '</small><b>' + money(grpT[g]) + '</b><small>' + Math.round(grpT[g] / (cur.total || 1) * 100) + '% of the month</small></div>'; }).join('') + '</div>';
     h += '<div class="card" style="margin-top:14px"><h2>By category</h2>' + (rows.length ? rows.map(function (r) {
@@ -313,7 +313,7 @@
     $('#plan').onclick = function () { var v = num($('#tgt').value); if (!(v > 0)) { toast('Enter an amount to save each month'); return; } setT(v); };
     $('#tgt').onkeydown = function (e) { if (e.key === 'Enter') $('#plan').click(); };
     view.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { setT(+b.dataset.t); }; });
-    $('#pm').onclick = function () { spendMonth = shiftMonth(k, -1); spending(); }; $('#nm').onclick = function () { spendMonth = shiftMonth(k, 1); spending(); }; $('#newp').onclick = function () { purchaseForm(); };
+    $('#pm').onclick = function () { spendMonth = shiftMonth(k, -1); spending(); }; $('#nm').onclick = function () { spendMonth = shiftMonth(k, 1); spending(); }; $('#newp').onclick = function () { purchaseForm(); }; $('#ckp').onclick = cockpitImport;
     view.querySelectorAll('details.cat').forEach(function (d) { d.ontoggle = function () { if (d.open) openCat = d.dataset.cat; }; });
     drawPlan();
   }
@@ -1215,6 +1215,47 @@
   window.__ledgerly = window.__ledgerly || {}; window.__ledgerly.bankParse = function (t) { return splitCSV(t); }; window.__ledgerly.parseAmt = parseAmt;
 
 
+  /* ---------- Cockpit (car app): bring fuel, services and car costs into Onyx ---------- */
+  // Cockpit keeps a copy of its data in its own Firebase project (diarioBordo/<uid>/snapshot). Signing in with the same
+  // Google account there lets Onyx read that copy (read only). The web config comes from js/config.js (window.ONYX_COCKPIT).
+  function cockpitCfg() { var c = window.ONYX_COCKPIT || {}; return c.apiKey && c.apiKey.indexOf('__') !== 0 ? c : null; }
+  function cockpitRead() {
+    var c = cockpitCfg(); if (!c) return Promise.reject(new Error('Cockpit is not set up in this version yet'));
+    fbLoaded = fbLoaded || loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js').then(function () { return loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js'); });
+    return fbLoaded.then(function () {
+      var F = window.firebase, app = F.apps.filter(function (a) { return a.name === 'cockpit'; })[0] || F.initializeApp({ apiKey: c.apiKey, authDomain: c.projectId + '.firebaseapp.com', projectId: c.projectId }, 'cockpit'), au = app.auth();
+      var p = new F.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+      return (au.currentUser ? Promise.resolve({ user: au.currentUser }) : au.signInWithPopup(p)).then(function (r) {
+        return r.user.getIdToken().then(function (tok) { return fetch(c.url + '/diarioBordo/' + r.user.uid + '/snapshot.json?auth=' + encodeURIComponent(tok)); });
+      });
+    }).then(function (res) { if (!res.ok) throw new Error('Cockpit did not answer (' + res.status + ')'); return res.json(); })
+      .then(function (j) { if (!j) throw new Error('No Cockpit copy in the cloud for this Google account. In Cockpit, turn on the cloud copy first.'); return typeof j === 'string' ? JSON.parse(j) : j; });
+  }
+  function cockpitRows(s) {
+    var iso = function (d) { var t = new Date(Math.round(+d) * 86400000); return t.getUTCFullYear() + '-' + String(t.getUTCMonth() + 1).padStart(2, '0') + '-' + String(t.getUTCDate()).padStart(2, '0'); };
+    var car = {}; (s.vehicles || []).forEach(function (v) { car[v.id] = v.name || ((v.brand || '') + ' ' + (v.model || '')).trim(); });
+    var rows = [];
+    (s.fuelings || []).forEach(function (f) { if (+f.total > 0) rows.push({ src: 'cockpit:f:' + f.id, date: iso(f.date), vendor: f.station || (f.electric ? 'Charging' : 'Fuel station'), cat: 'Fuel', amount: round2(+f.total), note: (car[f.vehicleId] ? car[f.vehicleId] + ' · ' : '') + (+f.liters || 0) + (f.electric ? ' kWh' : ' L') + ' · ' + (+f.km || 0) + ' km' }); });
+    (s.services || []).forEach(function (x) { var a = (+x.parts || 0) + (+x.labor || 0); if (a > 0) rows.push({ src: 'cockpit:s:' + x.id, date: iso(x.date), vendor: x.shop || (x.byMe ? 'Done myself' : 'Workshop'), cat: 'Car', amount: round2(a), note: (car[x.vehicleId] ? car[x.vehicleId] + ' · ' : '') + (x.title || x.category || 'Service') }); });
+    (s.expenses || []).forEach(function (x) { if (+x.amount > 0) rows.push({ src: 'cockpit:e:' + x.id, date: iso(x.date), vendor: x.type || 'Car', cat: /iuc/i.test(x.type || '') ? 'Taxes & fees' : 'Car', amount: round2(+x.amount), note: car[x.vehicleId] || '' }); });
+    return rows.sort(function (a, b) { return a.date.localeCompare(b.date); });
+  }
+  function cockpitImport() {
+    toast('Opening Cockpit…');
+    cockpitRead().then(function (s) {
+      var rows = cockpitRows(s), have = {}; db.expenses.forEach(function (e) { if (e.src) have[e.src] = e; });
+      var fresh = rows.filter(function (r) { return !have[r.src]; }), changed = rows.filter(function (r) { var e = have[r.src]; return e && (num(e.amount) !== r.amount || e.date !== r.date); });
+      var by = { Fuel: 0, Car: 0, 'Taxes & fees': 0 }; fresh.forEach(function (r) { by[r.cat] = (by[r.cat] || 0) + r.amount; });
+      if (!fresh.length && !changed.length) { toast('Everything from Cockpit is already here'); return; }
+      ask('<h2>Import from Cockpit</h2><p class="mut">' + fresh.length + ' new · ' + changed.length + ' changed</p><table><tbody>' +
+        '<tr><td>Fuel</td><td class="r">' + money(by.Fuel) + '</td></tr><tr><td>Services & other car costs</td><td class="r">' + money(by.Car) + '</td></tr><tr><td>IUC</td><td class="r">' + money(by['Taxes & fees']) + '</td></tr></tbody></table>' +
+        '<p class="mut" style="font-size:13px">They go into Spending as purchases. Importing again only brings what is new, so nothing is counted twice.</p>', function () {
+        fresh.forEach(function (r) { db.expenses.push(Object.assign({ id: uid() }, r)); });
+        changed.forEach(function (r) { var e = have[r.src]; e.amount = r.amount; e.date = r.date; e.note = r.note; });
+        db.settings.cockpitAt = new Date().toISOString(); save(); route(); toast((fresh.length + changed.length) + ' car costs imported');
+      }, 'Import');
+    }).catch(function (e) { toast(String(e && e.message || e).replace('Firebase: ', '')); });
+  }
   /* ---------- family space: optional end-to-end encrypted sync through YOUR Firebase project ---------- */
   var SYNCKEY = 'ledgerly.sync', METAKEY = 'ledgerly.syncmeta';
   // Onyx's own Firebase project (Google sign-in + encrypted storage). Data is encrypted on the device before upload.

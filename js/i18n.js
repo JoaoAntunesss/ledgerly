@@ -471,6 +471,16 @@
   D['Previous month'] = 'Mês anterior';
   D['Next month'] = 'Mês seguinte';
   D['Here both methods give the same result. Order:'] = 'Aqui os dois métodos dão o mesmo resultado. Ordem:';
+  D['Import from Cockpit'] = 'Importar do Cockpit';
+  D['Opening Cockpit…'] = 'A abrir o Cockpit…';
+  D['Everything from Cockpit is already here'] = 'Já está cá tudo o que tens no Cockpit';
+  D['Fuel'] = 'Combustível';
+  D['Services & other car costs'] = 'Revisões e outros gastos do carro';
+  D['IUC'] = 'IUC';
+  D['Import'] = 'Importar';
+  D['They go into Spending as purchases. Importing again only brings what is new, so nothing is counted twice.'] = 'Entram nos Gastos como compras. Se importares outra vez, só vem o que é novo: nada conta a dobrar.';
+  D['Cockpit is not set up in this version yet'] = 'O Cockpit ainda não está ligado nesta versão';
+  D['No Cockpit copy in the cloud for this Google account. In Cockpit, turn on the cloud copy first.'] = 'Não há cópia do Cockpit na nuvem para esta conta Google. No Cockpit, liga primeiro a cópia na nuvem.';
   F.push(['warranty saved with the invoice', 'garantia(s) guardada(s) com a fatura'], ['Warranty ends: ', 'Garantia termina: ']); F.sort(function (a, b) { return b[0].length - a[0].length; });
   function tr(v) {
     var t = v.trim(); if (!t) return v;
