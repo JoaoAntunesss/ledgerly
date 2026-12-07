@@ -878,7 +878,7 @@
     var inc = monthIncome(k); if (!(inc > 0) || !(cur.total > 0)) return '';
     var G = [['bill', 'Home bills', 'var(--c2)'], ['sub', 'Subscriptions', 'var(--c3)'], ['loan', 'Loans', 'var(--c1)'], ['buy', 'Purchases', 'var(--c4)']].filter(function (g) { return grpT[g[0]] > 0; }).map(function (g) { return { l: g[1], v: grpT[g[0]], c: g[2] }; });
     var left = inc - cur.total; if (left > 0.5) G.push({ l: 'Left over', v: left, c: 'var(--ok)', ok: true });
-    var tot = Math.max(inc, cur.total), W = 640, H = 300, pad = 10, gap = 10, x0 = 150, x1 = 470, bw = 14, avail = H - gap * (G.length - 1);
+    var tot = Math.max(inc, cur.total), W = 640, H = 300, pad = 10, gap = 10, x0 = 175, x1 = 420, bw = 14, avail = H - gap * (G.length - 1);
     var lh = avail * inc / tot, y = 0, svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="flow" role="img" aria-label="Where the money went">';
     svg += '<rect x="' + (x0 - bw) + '" y="0" width="' + bw + '" height="' + lh + '" rx="4" fill="var(--acc)"/><text x="' + (x0 - bw - 10) + '" y="' + (lh / 2 - 6) + '" text-anchor="end" class="fl">Income</text><text x="' + (x0 - bw - 10) + '" y="' + (lh / 2 + 16) + '" text-anchor="end" class="fv">' + esc(money(inc)) + '</text>';
     var ly = 0;
