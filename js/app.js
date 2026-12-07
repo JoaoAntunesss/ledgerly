@@ -75,7 +75,7 @@
   function field(label, name, v, type, extra) { return '<div><label>' + label + '</label><input name="' + name + '" type="' + (type || 'text') + '" value="' + esc(v) + '" ' + (extra || '') + '></div>'; }
 
   /* ---------- views ---------- */
-  var routes = { docs: docsPage, month: monthPage, irs: irsPage, warranties: warrantiesPage, dashboard: dashboard, spending: spending, invoices: invoices, invoice: invoiceDoc, edit: invoiceEdit, clients: clients, expenses: expenses, bills: bills, subs: subs, income: incomePage, loans: loansPage, wealth: wealth, reminders: reminders, split: split, vat: vatReport, settings: settings };
+  var routes = { budget: budgetPage, docs: docsPage, month: monthPage, irs: irsPage, warranties: warrantiesPage, dashboard: dashboard, spending: spending, invoices: invoices, invoice: invoiceDoc, edit: invoiceEdit, clients: clients, expenses: expenses, bills: bills, subs: subs, income: incomePage, loans: loansPage, wealth: wealth, reminders: reminders, split: split, vat: vatReport, settings: settings };
   function route() {
     var h = location.hash.replace(/^#\/?/, '').split('/'), name = h[0] || 'dashboard';
     if (!routes[name]) name = 'dashboard';
@@ -778,6 +778,7 @@
           '<div class="grid g4" style="margin-top:12px"><div class="card kpi"><small>Still owed (estimate)</small><b>' + money(I.bal) + '</b></div><div class="card kpi"><small>Monthly payment</small><b>' + money(I.pay) + '</b></div><div class="card kpi"><small>' + (I.done ? 'Status' : 'Ends around') + '</small><b>' + (I.done ? 'Paid off 🎉' : I.stuck ? '—' : fdate(I.end)) + '</b></div><div class="card kpi"><small>Interest paid / still to pay</small><b style="font-size:17px">' + money(I.paidInt) + ' / ' + money(I.intLeft) + '</b></div></div>' +
           (I.stuck ? '<p style="color:var(--bad)">The payment does not cover the monthly interest — check the rate and payment.</p>' : '') + '</div>';
       }).join('') + '<p class="mut" style="margin-top:12px">Estimates assume a fixed rate and regular payments from the start date. For a variable-rate loan (e.g. Euribor) update the rate when it changes; your bank statement is the authority.</p>' : '<div class="card empty">Add mortgages, car loans, credit cards or personal credit to see how much is left, when it ends and how much interest you will pay.</div>');
+    if (act.length) { view.insertAdjacentHTML('beforeend', payoffCard()); payoffWire(); }
     $('#new').onclick = function () { loanForm(); };
     view.onclick = function (e) { var b = e.target.closest('[data-e]'); if (b) loanForm(db.loans.filter(function (x) { return x.id === b.dataset.e; })[0]); };
   }
@@ -792,6 +793,77 @@
       if (isNew) db.loans.push(x); save(); loansPage(); toast('Saved');
     });
     var rm = dlg.querySelector('#rm'); if (rm) rm.onclick = function () { db.loans = db.loans.filter(function (y) { return y.id !== x.id; }); save(); dlg.close('x'); loansPage(); };
+  }
+  // ---- Monthly budget (envelopes): give every euro of the month a job ----
+  var budMonth = null;
+  function budgetPage() {
+    var k = budMonth || today().slice(0, 7), P = db.settings.plan || (db.settings.plan = {}), plan = P[k] || {}, MD = {};
+    var md = function (km) { return MD[km] || (MD[km] = monthData(km)); };
+    var set = {}; [0, -1, -2, -3].forEach(function (m) { Object.keys(md(shiftMonth(k, m)).cats).forEach(function (c) { set[c] = 1; }); });
+    Object.keys(plan).forEach(function (c) { if (c !== '__inc') set[c] = 1; });
+    var cats = Object.keys(set).sort(function (a, b) { return (md(k).cats[b] ? md(k).cats[b].amt : 0) - (md(k).cats[a] ? md(k).cats[a].amt : 0) || a.localeCompare(b); });
+    function carry(c) {
+      if (!db.settings.rollover) return 0; var r = 0;
+      for (var m = 12; m >= 1; m--) { var km = shiftMonth(k, -m), p = P[km]; if (!p || !(c in p)) continue; r += num(p[c]) - (md(km).cats[c] ? md(km).cats[c].amt : 0); if (r < 0) r = 0; }
+      return r;
+    }
+    var inc = plan.__inc != null ? num(plan.__inc) : overviewData().inc, assigned = 0, spent = 0;
+    var rows = cats.map(function (c) { var a = num(plan[c]), s = md(k).cats[c] ? md(k).cats[c].amt : 0, cr = carry(c); assigned += a; spent += s; return { c: c, a: a, s: s, cr: cr, left: a + cr - s, has: c in plan }; });
+    var free = inc - assigned;
+    view.innerHTML = '<div class="top"><h1>Budget</h1><div class="row"><button class="btn s" id="bpm" aria-label="Previous month">‹</button><b style="min-width:130px;text-align:center">' + esc(monthName(k)) + '</b><button class="btn s" id="bnm" aria-label="Next month">›</button></div></div>' +
+      '<p class="mut" style="margin-top:-6px"><span>Give every euro of the month a job before you spend it. What you do not use can pass to next month.</span></p>' +
+      '<div class="dkpi bkpi">' + kpi('<span>Income this month</span> <button class="btn s" id="binc" type="button">Change</button>', money(inc)) + kpi('Assigned', money(assigned)) + kpi('Left to assign', money(free), free < -0.005 ? 'bad' : free > 0.005 ? '' : 'ok') + kpi('Spent so far', money(spent)) + '</div>' +
+      (free < -0.005 ? '<p style="color:var(--bad);margin-top:10px"><span>You assigned more than you earn this month. Take it from a category or raise the income.</span></p>' : free > 0.005 && assigned > 0 ? '<p class="mut" style="margin-top:10px"><span>Still to assign:</span> <b>' + money(free) + '</b> <span>— put it in savings or a goal.</span></p>' : '') +
+      '<div class="row" style="margin:14px 0"><button class="btn s" id="bcopy" type="button">Copy last month</button><button class="btn s" id="bavg" type="button">Use the 3-month average</button><label class="row" style="gap:6px;font-size:13px"><input type="checkbox" id="broll" style="width:auto;margin:0"' + (db.settings.rollover ? ' checked' : '') + '> <span>Pass what is left to next month</span></label></div>' +
+      '<div class="card"><table class="budt"><thead><tr><th>Category</th><th class="r">Budget</th><th class="r">Spent</th><th class="r">Left</th></tr></thead><tbody>' +
+      (rows.length ? rows.map(function (r) {
+        var tot = r.a + r.cr, pc = tot > 0 ? Math.min(100, r.s / tot * 100) : (r.s > 0 ? 100 : 0), over = r.left < -0.005;
+        return '<tr><td><b>' + esc(r.c) + '</b>' + (r.cr > 0.005 ? '<div class="mut" style="font-size:12px"><span>From last month:</span> ' + money(r.cr) + '</div>' : '') + '<div class="bbar"><i style="width:' + pc + '%;background:' + (over ? 'var(--bad)' : pc > 85 ? 'var(--warn)' : 'var(--ok)') + '"></i></div></td>' +
+          '<td class="r"><input class="bin" data-c="' + esc(r.c) + '" inputmode="decimal" value="' + (r.has ? r.a : '') + '" placeholder="0" aria-label="Budget for ' + esc(r.c) + '"></td><td class="r">' + money(r.s) + '</td><td class="r" style="font-weight:700;color:' + (over ? 'var(--bad)' : 'var(--ok)') + '">' + money(r.left) + '</td></tr>';
+      }).join('') : '<tr><td colspan="4" class="mut">Add bills, subscriptions or purchases first — their categories appear here.</td></tr>') +
+      '</tbody></table><div class="row" style="margin-top:12px"><input id="bnew" placeholder="New category" style="max-width:220px"><button class="btn s" id="badd" type="button">Add</button></div></div>';
+    function setPlan(np) { P[k] = np; save(); budgetPage(); }
+    $('#bpm').onclick = function () { budMonth = shiftMonth(k, -1); budgetPage(); }; $('#bnm').onclick = function () { budMonth = shiftMonth(k, 1); budgetPage(); };
+    view.querySelectorAll('.bin').forEach(function (i) { i.onchange = function () { var np = Object.assign({}, plan); if (i.value.trim() === '') delete np[i.dataset.c]; else np[i.dataset.c] = round2(num(i.value)); setPlan(np); }; });
+    $('#bcopy').onclick = function () { var prev = P[shiftMonth(k, -1)]; if (!prev) { toast('Last month has no budget'); return; } var np = Object.assign({}, prev); if (plan.__inc != null) np.__inc = plan.__inc; else delete np.__inc; setPlan(np); toast('Budget copied'); };
+    $('#bavg').onclick = function () { var np = plan.__inc != null ? { __inc: plan.__inc } : {}; cats.forEach(function (c) { var s = 0; for (var m = 1; m <= 3; m++) { var d = md(shiftMonth(k, -m)).cats[c]; s += d ? d.amt : 0; } if (s > 0) np[c] = Math.ceil(s / 3); }); setPlan(np); toast('Filled with your average'); };
+    $('#broll').onchange = function () { db.settings.rollover = this.checked; save(); budgetPage(); };
+    $('#binc').onclick = function () { ask('<h2>Income this month</h2><p class="mut">By default it is the sum of your active income. Change it for this month only, or leave it empty to go back.</p><div class="f">' + field('Amount', 'inc', plan.__inc != null ? plan.__inc : '', 'text', 'inputmode="decimal"') + '</div>', function (d) { var np = Object.assign({}, plan), v = val(d, 'inc'); if (v === '') delete np.__inc; else np.__inc = round2(num(v)); setPlan(np); }); };
+    $('#badd').onclick = function () { var c = $('#bnew').value.trim(); if (!c) return; var np = Object.assign({}, plan); np[c] = np[c] || 0; setPlan(np); };
+  }
+
+  // ---- Paying off loans faster: snowball vs avalanche ----
+  function payoffSim(loans, extra, order) {
+    var L = loans.map(function (o) { return { n: o.n, b: o.b, r: o.r / 1200, p: o.p, end: 0 }; }), m = 0, intr = 0;
+    while (L.some(function (x) { return x.b > 0.005; }) && m < 1200) {
+      m++; var pool = extra;
+      L.forEach(function (x) { if (x.b <= 0.005) { pool += x.p; return; } var it = x.b * x.r; intr += it; x.b += it; var pay = Math.min(x.p, x.b); x.b -= pay; pool += x.p - pay; });
+      var live = L.filter(function (x) { return x.b > 0.005; });
+      live.sort(order === 'snow' ? function (a, b) { return a.b - b.b; } : order === 'aval' ? function (a, b) { return b.r - a.r || a.b - b.b; } : function () { return 0; });
+      if (order) live.forEach(function (x) { if (pool <= 0) return; var pay = Math.min(pool, x.b); x.b -= pay; pool -= pay; });
+      L.forEach(function (x) { if (x.b <= 0.005 && !x.end) x.end = m; });
+    }
+    return { months: m, interest: intr, order: L.slice().sort(function (a, b) { return a.end - b.end; }) };
+  }
+  function payoffCard() {
+    var act = db.loans.map(function (L) { var i = loanInfo(L); return { n: L.name || 'Loan', b: i.bal, r: +L.rate || 0, p: i.pay, done: i.done || i.stuck }; }).filter(function (o) { return !o.done && o.b > 0; });
+    if (!act.length) return '';
+    var ex = db.settings.extraPay || '';
+    return '<div class="card" style="margin-top:14px" id="payoff"><h2>Pay off faster</h2><p class="mut" style="margin-top:-6px"><span>Put a little extra each month towards your loans. When one ends, its payment goes to the next.</span></p>' +
+      '<div class="row"><input id="xtra" inputmode="decimal" value="' + esc(ex) + '" placeholder="Extra per month (€)" style="max-width:200px" aria-label="Extra per month"><button class="btn p" id="xgo" type="button">Calculate</button></div><div id="xres"></div></div>';
+  }
+  function payoffWire() {
+    var b = $('#xgo'); if (!b) return;
+    function run() {
+      var extra = num($('#xtra').value); db.settings.extraPay = extra || ''; save();
+      var loans = db.loans.map(function (L) { var i = loanInfo(L); return { n: L.name || 'Loan', b: i.bal, r: +L.rate || 0, p: i.pay, d: i.done || i.stuck }; }).filter(function (o) { return !o.d && o.b > 0; });
+      var base = payoffSim(loans, 0, null), sn = payoffSim(loans, extra, 'snow'), av = payoffSim(loans, extra, 'aval');
+      var col = function (t, s, sub, best) { return '<div class="card kpi' + (best ? ' ok' : '') + '"><small>' + t + '</small><b>' + fdate(addMonths(today(), s.months)) + '</b><div class="mut" style="font-size:13px;margin-top:4px"><span>Interest:</span> ' + money(s.interest) + '</div>' + (sub ? '<div style="font-size:13px;margin-top:2px;color:var(--ok)"><span>You save</span> ' + money(base.interest - s.interest) + ' · ' + (base.months - s.months) + ' <span>months sooner</span></div>' : '') + '</div>'; };
+      var best = av.interest <= sn.interest ? av : sn, same = Math.abs(av.interest - sn.interest) < 1;
+      $('#xres').innerHTML = '<div class="grid g3" style="margin-top:12px">' + col('Without extra', base) + col('Snowball (smallest first)', sn, extra > 0, extra > 0 && !same && best === sn) + col('Avalanche (highest rate first)', av, extra > 0, extra > 0 && !same && best === av) + '</div>' +
+        (extra > 0 && Math.abs(av.interest - sn.interest) < 1 ? '<p style="margin-top:10px"><span>Here both methods give the same result. Order:</span> ' + best.order.map(function (x) { return esc(x.n); }).join(' → ') + '</p>' : extra > 0 ? '<p style="margin-top:10px"><b>' + (best === av ? 'Avalanche' : 'Snowball') + '</b> <span>saves the most. Order:</span> ' + best.order.map(function (x) { return esc(x.n); }).join(' → ') + '</p><p class="mut" style="font-size:13px"><span>The snowball pays less interest only when balances are close; many people still prefer it because the first loan ends sooner.</span></p>' : '<p class="mut" style="margin-top:10px">Enter an extra amount to compare the two methods.</p>');
+    }
+    b.onclick = run; $('#xtra').onkeydown = function (e) { if (e.key === 'Enter') run(); }; if (db.settings.extraPay) run();
   }
   function overviewHtml() {
     if (!db.income.length && !db.loans.length) return '';
