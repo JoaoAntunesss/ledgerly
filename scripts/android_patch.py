@@ -18,5 +18,26 @@ for d, px in {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192
 g = 'android/app/build.gradle'; b = open(g, encoding='utf-8').read()
 run = sys.argv[1] if len(sys.argv) > 1 else '1'
 b = re.sub(r'versionCode \d+', 'versionCode ' + run, b); b = re.sub(r'versionName "[^"]*"', 'versionName "1.' + run + '"', b)
+# Always sign with the same key (android-res/debug.keystore), so each new APK installs over the old one and Google sign-in knows the app.
+if 'onyxKey' not in b:
+    b += '''
+android {
+    signingConfigs {
+        onyxKey {
+            storeFile rootProject.file('../android-res/debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.onyxKey }
+        release { signingConfig signingConfigs.onyxKey }
+    }
+}
+'''
+# Firebase setup for the phone's Google sign-in (the template only applies this inside a silent try/catch)
+if "apply plugin: 'com.google.gms.google-services'\n// onyx" not in b:
+    b += "\napply plugin: 'com.google.gms.google-services'\n// onyx\n"
 open(g, 'w', encoding='utf-8').write(b)
 print('android patched, build', run)
