@@ -40,4 +40,9 @@ android {
 if "apply plugin: 'com.google.gms.google-services'\n// onyx" not in b:
     b += "\napply plugin: 'com.google.gms.google-services'\n// onyx\n"
 open(g, 'w', encoding='utf-8').write(b)
+shutil.copy('android-res/google-services.json', 'android/app/google-services.json')   # Google sign-in on the phone (account picker)
+v = 'android/variables.gradle'; t = open(v, encoding='utf-8').read()
+if 'rgcfaIncludeGoogle' not in t:
+    assert 'ext {' in t, 'variables.gradle changed'
+    t = t.replace('ext {', 'ext {\n    rgcfaIncludeGoogle = true', 1); open(v, 'w', encoding='utf-8').write(t)
 print('android patched, build', run)
