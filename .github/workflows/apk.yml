@@ -1,0 +1,40 @@
+name: Build Android APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['README.md', 'docs/**']
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm install
+      - run: node scripts/prepare-www.mjs
+      - run: npx cap add android
+      - run: pip install pillow && python scripts/android_patch.py ${{ github.run_number }}
+      - run: npx cap sync android
+      - name: Fixed signing key (so new versions install over old ones)
+        run: mkdir -p ~/.android && cp android-res/debug.keystore ~/.android/debug.keystore
+      - name: Build APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk Ledgerly.apk
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest Ledgerly.apk --clobber
+            gh release edit latest --title "Ledgerly build ${{ github.run_number }}"
+          else
+            gh release create latest Ledgerly.apk --title "Ledgerly build ${{ github.run_number }}" --notes "Android app. Install the APK (allow installs from this source). New versions install over the previous one."
+          fi
+      - uses: actions/upload-artifact@v4
+        with: { name: Ledgerly-apk, path: Ledgerly.apk }

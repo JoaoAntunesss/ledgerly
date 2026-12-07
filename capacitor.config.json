@@ -1,0 +1,7 @@
+{
+  "appId": "pt.awdigital.ledgerly",
+  "appName": "Ledgerly",
+  "webDir": "www",
+  "server": { "androidScheme": "https" },
+  "android": { "webContentsDebuggingEnabled": false }
+}
