@@ -7,7 +7,8 @@
   document.documentElement.lang = 'pt-PT';
 
   var D = {
-    'Home': 'Início',
+    'Home': 'Casa',
+    'Overview': 'Início',
     'Bills': 'Contas',
     'Money': 'Dinheiro',
     'More': 'Mais',
@@ -203,7 +204,7 @@
   D['Everyday'] = 'Dia a dia'; D['Anime-inspired'] = 'Estilo anime'; D['Seasons & occasions'] = 'Épocas e ocasiões'; D['Fun & night'] = 'Divertidos e noturnos'; D['Your own'] = 'O teu'; D['Neon Tokyo'] = 'Tóquio néon'; D['Kawaii'] = 'Kawaii'; D['Shōnen sunset'] = 'Pôr do sol shōnen'; D['Spirit forest'] = 'Floresta dos espíritos'; D['Ramen night'] = 'Noite de ramen'; D['Sky'] = 'Céu'; D['Retro arcade'] = 'Arcade retro'; D['Azulejo'] = 'Azulejo'; D['Portugal'] = 'Portugal'; D['Valentine'] = 'Dia dos Namorados'; D['Autumn'] = 'Outono'; D['Summer'] = 'Verão'; D['Space'] = 'Espaço'; D['Matcha'] = 'Matcha'; D['Coffee'] = 'Café'; D['New Year'] = 'Ano Novo'; 
   D['✅ This app is hosted on your Firebase project, so it is already connected. Just choose an encryption password.']='✅ Esta app está alojada no teu projeto Firebase, por isso já está ligada. Basta escolheres uma palavra-passe de cifra.';
   F.push(['Invoice FT', 'Fatura FT'], ['Electricity · ', 'Luz · '], ['Water · ', 'Água · '], ['Gas · ', 'Gás · '], ['Insurance · ', 'Seguro · ']);
-  D['Home'] = 'Início'; D['No bills yet']='Ainda sem contas'; D['No subscriptions yet']='Ainda sem subscrições'; D['No income yet']='Ainda sem rendimentos'; D['No loans yet']='Ainda sem créditos'; D['Nothing here yet']='Ainda não há nada aqui'; D['No shared groups yet']='Ainda sem grupos partilhados'; D['Nothing to remind you about']='Nada para lembrar'; D['No expenses yet']='Ainda sem despesas'; D['No invoices yet']='Ainda sem faturas'; D['No clients yet']='Ainda sem clientes'; D['✨ Try with demo data']='✨ Experimentar com dados de demonstração'; D['Try with demo data']='Experimentar com dados de demonstração';
+  D['No bills yet']='Ainda sem contas'; D['No subscriptions yet']='Ainda sem subscrições'; D['No income yet']='Ainda sem rendimentos'; D['No loans yet']='Ainda sem créditos'; D['Nothing here yet']='Ainda não há nada aqui'; D['No shared groups yet']='Ainda sem grupos partilhados'; D['Nothing to remind you about']='Nada para lembrar'; D['No expenses yet']='Ainda sem despesas'; D['No invoices yet']='Ainda sem faturas'; D['No clients yet']='Ainda sem clientes'; D['✨ Try with demo data']='✨ Experimentar com dados de demonstração'; D['Try with demo data']='Experimentar com dados de demonstração';
   D['Sign in with Google and create']='Entrar com Google e criar'; D['Sign in with Google and join with a code']='Entrar com Google e usar um código'; D['Each person signs in with their own Google account. Only people who have the family code can open the shared space, and everything is encrypted with that code.']='Cada pessoa entra com a sua conta Google. Só quem tem o código de família consegue abrir o espaço partilhado, e tudo é encriptado com esse código.'; D['Choose a password with at least 6 characters']='Escolhe uma palavra-passe com pelo menos 6 caracteres'; D['Could not join the family space']='Não foi possível entrar no espaço de família';
   D['before it is stored online.']='antes de ser guardado online.'; D['before it is stored online, so the database only ever sees scrambled text.']='antes de ser guardado online, por isso a base de dados só vê texto baralhado.';
   D['Share with family · Google']='Partilhar com a família · Google'; D['I have a family code']='Tenho um código de família';
@@ -427,7 +428,7 @@
   D['Summary'] = 'Resumo';
   D['Wealth & goals'] = 'Património e metas';
   D['Warranties & deadlines'] = 'Prazos e garantias';
-  D['Home'] = 'Início'; D['Paperwork'] = 'Papelada'; D['Work'] = 'Trabalho'; D['Colours & themes'] = 'Cores e temas'; D['Português'] = 'Português';
+  D['Paperwork'] = 'Papelada'; D['Work'] = 'Trabalho'; D['Colours & themes'] = 'Cores e temas'; D['Português'] = 'Português';
   D['Budget'] = 'Orçamento';
   D['Give every euro of the month a job before you spend it. What you do not use can pass to next month.'] = 'Dá uma função a cada euro do mês antes de o gastares. O que não usares pode passar para o mês seguinte.';
   D['Income this month'] = 'Rendimento do mês';
