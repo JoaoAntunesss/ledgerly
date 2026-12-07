@@ -1433,7 +1433,9 @@
     return fbAuth(cfg).then(function (au) {
       return authUser(au).then(function (user) {
         if (user) return { user: user };
-        if (APK) return apkGoogleToken().then(function (t) { return au.signInWithCredential(window.firebase.auth.GoogleAuthProvider.credential(t)); });
+        if (APK) return nat('FirebaseAuthentication', 'signInWithGoogle', {}).then(function (r) { var t = r && r.credential && r.credential.idToken; if (!t) throw new Error('no token'); return t; }, function (e) {
+            var m = (e && e.message) || ''; if (/cancel/i.test(m)) throw new Error('Sign-in was cancelled'); return apkGoogleToken();   // phone sign-in not available → Chrome
+          }).then(function (t) { return au.signInWithCredential(window.firebase.auth.GoogleAuthProvider.credential(t)); });
         var p = new window.firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); return au.signInWithPopup(p);
       });
     }).then(function (r) { return { uid: r.user.uid, email: r.user.email, name: r.user.displayName }; });
@@ -1619,7 +1621,7 @@
     var ai = $('#ainv'); if (ai) ai.onclick = function () { inviteAsk(acctInv[0]); };
     $('#ainvite').onclick = function () { acctInvite($('[name=aemail]').value); };
     $('#async').onclick = function () { syncStatus = 'Syncing…'; $('#astat').textContent = syncStatus; runSync(true).then(function () { var e = $('#astat'); if (e) e.textContent = syncStatus; return acctInvites(false); }).then(function (l) { if (l && l.length) settings(); }); };
-    $('#aout').onclick = function () { ask('<h2>Sign out?</h2><p class="mut">Your data stays on this device; it just stops syncing.</p>', function () { fbAuth(c).then(function (a) { return a.signOut(); }).catch(function () { }); lsSet(SYNCKEY, null); lsSet(METAKEY, null); acctPeople = null; acctInv = []; settings(); }, 'Sign out'); };
+    $('#aout').onclick = function () { ask('<h2>Sign out?</h2><p class="mut">Your data stays on this device; it just stops syncing.</p>', function () { fbAuth(c).then(function (a) { return a.signOut(); }).catch(function () { }); if (APK) nat('FirebaseAuthentication', 'signOut').catch(function () { }); lsSet(SYNCKEY, null); lsSet(METAKEY, null); acctPeople = null; acctInv = []; settings(); }, 'Sign out'); };
   }
   function familyHtml() {
     var c = syncCfg(), secure = !!(window.crypto && crypto.subtle);

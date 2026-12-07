@@ -2,6 +2,18 @@
   "appId": "pt.awdigital.ledgerly",
   "appName": "Onyx",
   "webDir": "www",
-  "server": { "androidScheme": "https" },
-  "android": { "webContentsDebuggingEnabled": false }
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": [
+        "google.com"
+      ]
+    }
+  }
 }

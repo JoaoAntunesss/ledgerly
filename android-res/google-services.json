@@ -1,0 +1,40 @@
+{
+  "project_info": {
+    "project_number": "105585340357",
+    "firebase_url": "https://ledgerly-cb5ce-default-rtdb.europe-west1.firebasedatabase.app",
+    "project_id": "ledgerly-cb5ce",
+    "storage_bucket": "ledgerly-cb5ce.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:105585340357:android:4a9518eab9e17a9e84a5ac",
+        "android_client_info": {
+          "package_name": "pt.awdigital.ledgerly"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "105585340357-q3ug73dluccvq1cht9kbqdpuj7pioej1.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDdev3wpZAoyiZ8HvEje5hxcuSyUR_FyRw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "105585340357-q3ug73dluccvq1cht9kbqdpuj7pioej1.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
