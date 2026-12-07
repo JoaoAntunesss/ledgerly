@@ -581,6 +581,15 @@
   D['Sign-in took too long — try again'] = 'A entrada demorou demasiado — tenta outra vez';
   D['This invitation is not valid'] = 'Este convite não é válido';
   F.push(['Signed in as ', 'Sessão iniciada como '], ['Google sign-in failed: ', 'Não deu para entrar com o Google: '], ['Could not join: ', 'Não deu para entrar: '], ['Could not invite: ', 'Não deu para convidar: '], ['Could not share the file: ', 'Não deu para partilhar o ficheiro: '], ['Could not make the PDF: ', 'Não deu para criar o PDF: '], ['Last sync ', 'Última sincronização ']); F.sort(function (a, b) { return b[0].length - a[0].length; });
+  D['New version of Onyx'] = 'Nova versão do Onyx';
+  D['available'] = 'disponível';
+  D['Update'] = 'Atualizar';
+  D['Downloading — open the file and tap Install'] = 'A transferir — abre o ficheiro e toca em Instalar';
+  D['You have the latest version'] = 'Já tens a versão mais recente';
+  D['Could not check for updates'] = 'Não deu para procurar atualizações';
+  D['App version'] = 'Versão da app';
+  D['Check for updates'] = 'Procurar atualizações';
+  D['Build'] = 'Versão';
   function tr(v) {
     var t = v.trim(); if (!t) return v;
     if (D.hasOwnProperty(t)) return v.replace(t, D[t]);

@@ -75,6 +75,25 @@
     var a = e.target.closest && e.target.closest('a[href^="http"]'); if (!a) return;
     if (a.target === '_blank' || a.hostname !== location.hostname) { e.preventDefault(); openUrl(a.href); }
   }, true);
+  // Updates for the Android app: the newest APK is published on GitHub as "Onyx build N"; this build knows its own N.
+  var UPD = { url: 'https://github.com/JoaoAntunesss/ledgerly/releases/latest/download/Onyx.apk', api: 'https://api.github.com/repos/JoaoAntunesss/ledgerly/releases/latest', got: 0 };
+  function checkUpdate(manual) {
+    if (!APK) return Promise.resolve(0);
+    return fetch(UPD.api, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      var n = j && parseInt(String(j.name || '').replace(/\D+/g, ' ').trim().split(' ').pop(), 10) || 0; UPD.got = n;
+      var mine = +window.ONYX_BUILD || 0, newer = n > mine;
+      var bar = $('#updbar'); if (bar) bar.remove();
+      if (newer) {
+        bar = document.createElement('div'); bar.id = 'updbar'; bar.className = 'updbar';
+        bar.innerHTML = '<span><b>New version of Onyx</b> <span class="mut">available</span></span><button class="btn s p" id="updgo">Update</button><button class="btn s" id="updx" aria-label="Later">✕</button>';
+        document.body.appendChild(bar);
+        $('#updgo').onclick = function () { toast('Downloading — open the file and tap Install'); openUrl(UPD.url); };
+        $('#updx').onclick = function () { bar.remove(); };
+      } else if (manual) toast('You have the latest version');
+      return n;
+    }).catch(function () { if (manual) toast('Could not check for updates'); return 0; });
+  }
+  if (APK) { setTimeout(checkUpdate, 4000); document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - (checkUpdate.t || 0) > 6 * 36e5) { checkUpdate.t = Date.now(); checkUpdate(); } }); }
   function download(blob, name) { if (APK) { shareFile(blob, name); return; } var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 3000); }
 
   /* ---------- tiny UI kit ---------- */
@@ -545,7 +564,7 @@
 
   function settings() {
     var s = db.settings;
-    view.innerHTML = '<div class="top"><h1>Settings</h1><button class="btn p" id="save">Save</button></div>' + '<div id="family" style="scroll-margin-top:12px">' + familyHtml() + '</div>' + aiSettingsHtml() +
+    view.innerHTML = '<div class="top"><h1>Settings</h1><button class="btn p" id="save">Save</button></div>' + '<div id="family" style="scroll-margin-top:12px">' + familyHtml() + '</div>' + aiSettingsHtml() + (APK ? '<div class="card" style="margin-top:14px"><h2>App version</h2><p class="mut" style="margin:0 0 10px">Build <b>' + (+window.ONYX_BUILD || 0) + '</b></p><button class="btn" id="updchk">Check for updates</button></div>' : '') +
       '<div class="card" style="margin-top:14px"><h2>Your business</h2><div class="f">' + '<div class="w"><label>What do you use Onyx for?</label><select name="mode"><option value="both" ' + ((s.mode || 'both') === 'both' ? 'selected' : '') + '>Home and business</option><option value="home" ' + (s.mode === 'home' ? 'selected' : '') + '>Home & family only</option><option value="work" ' + (s.mode === 'work' ? 'selected' : '') + '>My business only</option></select></div>' + field('Your name / business name', 'name', s.name) + field('Tax ID', 'taxId', s.taxId) + field('Email', 'email', s.email, 'email') + field('IBAN', 'iban', s.iban) + '<div class="w"><label>Address</label><textarea name="address" rows="3">' + esc(s.address) + '</textarea></div></div></div>' +
       '<div class="card" style="margin-top:14px"><h2>Invoice defaults</h2><div class="f">' + field('Currency (ISO code)', 'currency', s.currency, 'text', 'maxlength="3"') + field('Default VAT %', 'vat', s.vat, 'text', 'inputmode="decimal"') + field('People sharing the household bills', 'people', s.people, 'number', 'min="1"') + field('Number prefix', 'prefix', s.prefix) + field('Payment terms (days)', 'terms', s.terms, 'number') +
       '<div class="w"><label>Default invoice footer</label><textarea name="footer" rows="2">' + esc(s.footer) + '</textarea></div></div></div>' +
@@ -556,7 +575,7 @@
       save(); applyMode(); toast('Settings saved');
     };
     $('#bk').onclick = function () { download(new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' }), 'ledgerly-backup-' + today() + '.json'); db.settings.lastExport = today(); save(); };
-    extraSettingsWire(); lookWire(); familyWire(); aiSettingsWire();
+    extraSettingsWire(); lookWire(); familyWire(); aiSettingsWire(); var uc = $('#updchk'); if (uc) uc.onclick = function () { checkUpdate(true); };
     $('#im').onchange = function (e) {
       var f = e.target.files[0]; if (!f) return; var r = new FileReader();
       r.onload = function () {
