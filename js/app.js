@@ -75,7 +75,7 @@
   function field(label, name, v, type, extra) { return '<div><label>' + label + '</label><input name="' + name + '" type="' + (type || 'text') + '" value="' + esc(v) + '" ' + (extra || '') + '></div>'; }
 
   /* ---------- views ---------- */
-  var routes = { budget: budgetPage, docs: docsPage, month: monthPage, irs: irsPage, warranties: warrantiesPage, dashboard: dashboard, spending: spending, invoices: invoices, invoice: invoiceDoc, edit: invoiceEdit, clients: clients, expenses: expenses, bills: bills, subs: subs, income: incomePage, loans: loansPage, wealth: wealth, reminders: reminders, split: split, vat: vatReport, settings: settings };
+  var routes = { year: yearPage, budget: budgetPage, docs: docsPage, month: monthPage, irs: irsPage, warranties: warrantiesPage, dashboard: dashboard, spending: spending, invoices: invoices, invoice: invoiceDoc, edit: invoiceEdit, clients: clients, expenses: expenses, bills: bills, subs: subs, income: incomePage, loans: loansPage, wealth: wealth, reminders: reminders, split: split, vat: vatReport, settings: settings };
   function route() {
     var h = location.hash.replace(/^#\/?/, '').split('/'), name = h[0] || 'dashboard';
     if (!routes[name]) name = 'dashboard';
@@ -128,7 +128,7 @@
     var bl = Object.keys(BT).reduce(function (a, t) { var l = byType(t); return a + (l.length ? annual(l).cost / 12 / ppl : 0); }, 0);
     var sb = db.subs.filter(function (x) { return x.active !== false; }).reduce(function (a, x) { return a + mineM(x); }, 0);
     var ln = db.loans.reduce(function (a, L) { var i = loanInfo(L); return a + (i.done ? 0 : i.pay); }, 0);
-    var since = addDays(today(), -90), ex = db.expenses.filter(function (e) { return (e.date || '') >= since; }).reduce(function (a, e) { return a + num(e.amount); }, 0) / 3;
+    var since = addDays(today(), -90), ex = db.expenses.filter(function (e) { return (e.date || '') >= since && !e.once; }).reduce(function (a, e) { return a + num(e.amount); }, 0) / 3;
     return { inc: inc, bl: bl, sb: sb, ln: ln, ex: ex, out: bl + sb + ln + ex, left: inc - bl - sb - ln - ex };
   }
   function donut(parts, centerTop, centerBottom) {
@@ -243,7 +243,7 @@
   var spendMonth = null, picked = {}, openCat = null;
   function shiftMonth(k, n) { var d = new Date(+k.slice(0, 4), +k.slice(5, 7) - 1 + n, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
   function monthName(k) { return new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, 1).toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' }); }
-  function monthData(k) {
+  function monthData(k, skipOnce) {
     var ppl = Math.max(1, +db.settings.people || 1), cats = {}, total = 0, now = today().slice(0, 7);
     function add(label, grp, item) { var c = cats[label] || (cats[label] = { label: label, grp: grp, amt: 0, items: [] }); c.amt += item.a; c.items.push(item); total += item.a; }
     db.bills.forEach(function (b) { if ((b.date || '').slice(0, 7) === k) add((BT[b.type] || { l: 'Other bills' }).l, 'bill', { t: (BT[b.type] || { l: 'Bill' }).l + (b.provider ? ' · ' + b.provider : ''), d: b.date, a: b.amount / ppl, href: '#/bills' }); });
@@ -251,7 +251,7 @@
       db.subs.forEach(function (x) { if (x.active !== false && mineM(x) > 0) add('Subscriptions', 'sub', { t: x.name, d: null, a: mineM(x), href: '#/subs', sub: SC[x.cat] || '' }); });
       db.loans.forEach(function (L) { var i = loanInfo(L); if (!i.done) add('Loans', 'loan', { t: L.name || 'Loan', d: null, a: i.pay, href: '#/loans' }); });
     }
-    db.expenses.forEach(function (e) { if ((e.date || '').slice(0, 7) === k) add(e.cat || 'Other', 'buy', { t: e.vendor || e.note || 'Purchase', d: e.date, a: num(e.amount), href: '#/expenses' }); });
+    db.expenses.forEach(function (e) { if ((e.date || '').slice(0, 7) === k && !(skipOnce && e.once)) add(e.cat || 'Other', 'buy', { t: e.vendor || e.note || 'Purchase', d: e.date, a: num(e.amount), href: '#/expenses' }); });
     return { cats: cats, total: total };
   }
   function pctD(a, b) { return b > 0.5 ? (a - b) / b * 100 : null; }
@@ -270,18 +270,20 @@
       var l = byType(t); if (l.length < 3) return; var last = l[l.length - 1].amount / ppl, pr = l.slice(Math.max(0, l.length - 7), l.length - 1), avg = pr.reduce(function (a, b) { return a + b.amount; }, 0) / pr.length / ppl;
       if (last - avg > 2) ideas.push({ id: 'b' + t, cat: BT[t].l, title: 'Bring ' + BT[t].l.toLowerCase() + ' back to your usual', save: last - avg, why: 'Last bill ' + money(last) + ' vs usual ' + money(avg), prio: 1 });
     });
-    var avg = {}; for (var m = 1; m <= 3; m++) { var d = monthData(shiftMonth(k0, -m)); Object.keys(d.cats).forEach(function (c) { if (d.cats[c].grp === 'buy') avg[c] = (avg[c] || 0) + d.cats[c].amt / 3; }); }
+    var avg = {}; for (var m = 1; m <= 3; m++) { var d = monthData(shiftMonth(k0, -m), true); Object.keys(d.cats).forEach(function (c) { if (d.cats[c].grp === 'buy') avg[c] = (avg[c] || 0) + d.cats[c].amt / 3; }); }
     Object.keys(avg).forEach(function (c) { var r = RATES[c]; if (r && avg[c] > 10) ideas.push({ id: 'v' + c, cat: c, title: 'Spend ' + Math.round(r * 100) + '% less on ' + c.toLowerCase(), save: avg[c] * r, why: 'You usually spend about ' + money(avg[c]) + ' a month', prio: 3 }); });
     return ideas.sort(function (a, b) { return a.prio - b.prio || b.save - a.save; });
   }
   function autoPick(ideas, target) { picked = {}; var sum = 0; ideas.forEach(function (i) { if (sum < target) { picked[i.id] = true; sum += i.save; } }); }
+  function onceField(on) { return '<label class="row" style="gap:8px;margin-top:10px;font-size:14px"><input type="checkbox" name="once" style="width:auto;margin:0"' + (on ? ' checked' : '') + '> <span>One-off (a TV, a trip): does not count for your averages and saving tips</span></label>'; }
+  function readOnce(d) { var c = d.querySelector('[name=once]'); return !!(c && c.checked); }
   function purchaseForm(pre) {
     var vend = {}; db.expenses.forEach(function (e) { if (e.vendor) vend[e.vendor.toLowerCase()] = e.cat; });
     var names = Object.keys(db.expenses.reduce(function (o, e) { if (e.vendor) o[e.vendor] = 1; return o; }, {}));
     ask('<h2>Add a purchase</h2><datalist id="vend">' + names.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist><div class="f">' + field('Amount', 'amount', '', 'text', 'inputmode="decimal" required autofocus') + field('Where?', 'vendor', '', 'text', 'list="vend" placeholder="Supermarket, pharmacy…"') +
-      catSelect('Groceries') + field('Date', 'date', today(), 'date') + '</div><p class="mut" style="font-size:12px;margin:8px 0 0">Next time you pick the same shop, the category is filled in for you.</p>', function (d) {
+      catSelect('Groceries') + field('Date', 'date', today(), 'date') + '</div>' + onceField(false) + '<p class="mut" style="font-size:12px;margin:8px 0 0">Next time you pick the same shop, the category is filled in for you.</p>', function (d) {
       var a = num(val(d, 'amount')); if (!(a > 0)) { toast('Enter the amount'); return; }
-      db.expenses.push({ id: uid(), date: val(d, 'date') || today(), vendor: val(d, 'vendor'), cat: readCat(d) || 'Other', amount: a, note: '' }); save(); toast('Purchase added'); route();
+      db.expenses.push({ id: uid(), date: val(d, 'date') || today(), vendor: val(d, 'vendor'), cat: readCat(d) || 'Other', amount: a, note: '', once: readOnce(d) || undefined }); save(); toast('Purchase added'); route();
     }, 'Add purchase');
     wireCat(); var v = dlg.querySelector('[name=vendor]'), c = dlg.querySelector('[name=cat]'); if (c) c.addEventListener('change', function () { c.dataset.touched = 1; }); if (v) v.oninput = v.onchange = function () { if (c.dataset.touched) return; var k = vend[v.value.trim().toLowerCase()]; if (k) c.value = k; else { var g = guessCat(v.value); if (g && CATS.indexOf(g) > -1) c.value = g; } };
   }
@@ -289,9 +291,10 @@
     var k = spendMonth || today().slice(0, 7), cur = monthData(k), prev = monthData(shiftMonth(k, -1)), rows = Object.keys(cur.cats).map(function (c) { return cur.cats[c]; }).sort(function (a, b) { return b.amt - a.amt; });
     var dT = pctD(cur.total, prev.total), max = rows.length ? rows[0].amt : 1, grpT = { bill: 0, sub: 0, loan: 0, buy: 0 }; rows.forEach(function (r) { grpT[r.grp] += r.amt; });
     var GN = { bill: 'Home bills', sub: 'Subscriptions', loan: 'Loans', buy: 'Purchases' };
-    var h = '<div class="top"><h1>Spending</h1><div class="row"><button class="btn" id="pm" aria-label="Previous month">‹</button><b style="min-width:130px;text-align:center;text-transform:capitalize">' + monthName(k) + '</b><button class="btn" id="nm" aria-label="Next month">›</button><button class="btn" id="ckp" type="button">Import from Cockpit</button><button class="btn p" id="newp">+ Purchase</button></div></div>';
+    var h = '<div class="top"><h1>Spending</h1><div class="row"><button class="btn" id="pm" aria-label="Previous month">‹</button><b style="min-width:130px;text-align:center;text-transform:capitalize">' + monthName(k) + '</b><button class="btn" id="nm" aria-label="Next month">›</button><a class="btn" href="#/year">Year in review</a><button class="btn" id="ckp" type="button">Import from Cockpit</button><button class="btn p" id="newp">+ Purchase</button></div></div>';
     h += '<div class="grid g4"><div class="card kpi"><small>Spent in ' + monthName(k) + '</small><b>' + money(cur.total) + '</b>' + (dT != null ? '<small class="' + (dT > 0 ? 'neg' : 'pos') + '">' + (dT > 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(dT)) + '% vs ' + monthName(shiftMonth(k, -1)) + '</small>' : '') + '</div>' +
       Object.keys(grpT).filter(function (g) { return grpT[g] > 0; }).map(function (g) { return '<div class="card kpi"><small><i class="dot" style="background:' + GRP[g] + '"></i>' + GN[g] + '</small><b>' + money(grpT[g]) + '</b><small>' + Math.round(grpT[g] / (cur.total || 1) * 100) + '% of the month</small></div>'; }).join('') + '</div>';
+    h += flowCard(k, cur, grpT);
     h += '<div class="card" style="margin-top:14px"><h2>By category</h2>' + (rows.length ? rows.map(function (r) {
       var pv = prev.cats[r.label] ? prev.cats[r.label].amt : 0, dd = pctD(r.amt, pv), items = r.items.slice().sort(function (a, b) { return b.a - a.a; });
       return '<details class="cat" data-cat="' + esc(r.label) + '"' + (openCat === r.label ? ' open' : '') + '><summary><i class="dot" style="background:' + GRP[r.grp] + '"></i><span class="cn">' + esc(r.label) + '</span><span class="cb"><i style="width:' + Math.max(3, r.amt / max * 100) + '%;background:' + GRP[r.grp] + '"></i></span><b>' + money(r.amt) + '</b><em class="' + (dd == null ? '' : dd > 0 ? 'neg' : 'pos') + '">' + (dd == null ? (pv ? '' : 'new') : Math.abs(dd) < 1 ? '—' : (dd > 0 ? '▲' : '▼') + Math.abs(Math.round(dd)) + '%') + '</em></summary>' +
@@ -449,22 +452,22 @@
   function readCat(d) { var v = val(d, 'cat'); if (v !== '__new') return v; var n = val(d, 'newcat').replace(/[<>]/g, '').slice(0, 28); if (!n) return 'Other'; db.settings.cats = db.settings.cats || []; if (BASE_CATS.indexOf(n) < 0 && db.settings.cats.indexOf(n) < 0) db.settings.cats.push(n); refreshCats(); return n; }
   function expenses() {
     var y = new Date().getFullYear();
-    view.innerHTML = '<div class="top"><h1>Expenses</h1><div class="row"><label class="btn" style="margin:0">🏦 Import bank statement<input type="file" id="csvf" accept=".csv,.txt,text/csv" hidden></label><label class="btn" style="margin:0">📷 Scan receipts<input type="file" id="scan" accept="image/*,application/pdf" multiple hidden></label><button class="btn" id="bud">Budgets</button><button class="btn" id="exp">Export CSV</button><button class="btn p" id="new">+ New expense</button></div></div><div id="bw"></div><div class="card" id="c"></div>';
+    view.innerHTML = '<div class="top"><h1>Expenses</h1><div class="row"><label class="btn" style="margin:0">🏦 Import bank statement<input type="file" id="csvf" accept=".csv,.txt,text/csv" hidden></label><label class="btn" style="margin:0">📷 Scan receipts<input type="file" id="scan" accept="image/*,application/pdf" multiple hidden></label><button class="btn" id="rules">Rules</button><button class="btn" id="bud">Budgets</button><button class="btn" id="exp">Export CSV</button><button class="btn p" id="new">+ New expense</button></div></div><div id="bw"></div><div class="card" id="c"></div>';
     function draw() {
       if (typeof budgetBars === 'function') budgetBars();
       var l = db.expenses.slice().sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); });
       var sum = l.filter(function (e) { return (e.date || '').slice(0, 4) == y; }).reduce(function (a, e) { return a + num(e.amount); }, 0);
       $('#c').innerHTML = l.length ? '<table><thead><tr><th>Date</th><th>Vendor</th><th>Category</th><th class="r">Amount</th><th></th></tr></thead><tbody>' + l.map(function (e) {
-        return '<tr><td class="mut">' + fdate(e.date) + '</td><td><b>' + esc(e.vendor) + '</b>' + (e.paid === false ? ' <span class="tag sent">to pay' + (e.due ? ' ' + fdate(e.due) : '') + '</span>' : '') + (e.auto ? ' <span class="tag draft">auto – check</span>' : '') + (e.file ? ' <a href="#" data-f="' + e.id + '" title="Open attachment">📎</a>' : '') + '<div class="mut">' + esc(e.note) + '</div></td><td><span class="tag">' + esc(e.cat) + '</span></td><td class="r">' + money(num(e.amount)) + '</td><td class="r"><button class="btn s" data-e="' + e.id + '">Edit</button></td></tr>';
+        return '<tr><td class="mut">' + fdate(e.date) + '</td><td><b>' + esc(e.vendor) + '</b>' + (e.paid === false ? ' <span class="tag sent">to pay' + (e.due ? ' ' + fdate(e.due) : '') + '</span>' : '') + (e.auto ? ' <span class="tag draft">auto – check</span>' : '') + (e.once ? ' <span class="tag">one-off</span>' : '') + (e.file ? ' <a href="#" data-f="' + e.id + '" title="Open attachment">📎</a>' : '') + '<div class="mut">' + esc(e.note) + '</div></td><td><span class="tag">' + esc(e.cat) + '</span></td><td class="r">' + money(num(e.amount)) + '</td><td class="r"><button class="btn s" data-e="' + e.id + '">Edit</button></td></tr>';
       }).join('') + '</tbody></table><p class="mut" style="margin:12px 10px 0">Total in ' + y + ': <b style="color:var(--text)">' + money(sum) + '</b></p>' : '<div class="empty">No expenses yet.</div>';
     }
     function form(x, file) {
       x = x || { id: uid(), date: today(), vendor: '', cat: 'Other', amount: '', note: '' };
       var isNew = !db.expenses.some(function (e) { return e.id === x.id; });
       ask('<h2>' + (isNew ? 'New expense' : 'Edit expense') + '</h2><div class="f">' + privField(x) + field('Date', 'date', x.date, 'date') + field('Amount (incl. VAT)', 'amount', x.amount, 'text', 'inputmode="decimal" required') + field('VAT % in this amount', 'vat', x.vat == null ? db.settings.vat : x.vat, 'text', 'inputmode="decimal"') + field('Vendor *', 'vendor', x.vendor, 'text', 'required') +
-        catSelect(x.cat) + '<div class="w">' + field('Note', 'note', x.note) + '</div>' + attachField(x, file) + '</div>' + (isNew ? '' : '<p><button type="button" class="btn s d" id="rm">Delete expense</button></p>'), function (d) {
+        catSelect(x.cat) + '<div class="w">' + field('Note', 'note', x.note) + '</div>' + attachField(x, file) + '</div>' + onceField(x.once) + (isNew ? '' : '<p><button type="button" class="btn s d" id="rm">Delete expense</button></p>'), function (d) {
         if (!val(d, 'vendor') || !num(val(d, 'amount'))) { toast('Vendor and amount are required'); return; }
-        x.date = val(d, 'date') || today(); x.amount = num(val(d, 'amount')); x.vendor = val(d, 'vendor'); x.cat = readCat(d); x.note = val(d, 'note'); x.vat = num(val(d, 'vat')); saveAttach(x, d, file); delete x.auto;
+        x.date = val(d, 'date') || today(); x.amount = num(val(d, 'amount')); x.vendor = val(d, 'vendor'); x.cat = readCat(d); x.note = val(d, 'note'); x.vat = num(val(d, 'vat')); if (readOnce(d)) x.once = true; else delete x.once; saveAttach(x, d, file); delete x.auto;
         if (isNew) db.expenses.push(x); save(); draw(); toast('Expense saved');
       });
       wireCat(); var rm = dlg.querySelector('#rm'); if (rm) rm.onclick = function () { db.expenses = db.expenses.filter(function (e) { return e.id !== x.id; }); save(); dlg.close('x'); draw(); };
@@ -479,6 +482,7 @@
         readFile(f).then(function (t) { var r = parseReceipt(t); if (r.amount) { var x = Object.assign({ id: uid(), date: today(), vendor: f.name, cat: 'Other', note: '', auto: true }, r); idbPut(x.id, f).catch(function () { }); x.file = { name: f.name, type: f.type }; db.expenses.push(x); added++; } }).catch(function () { }).then(next);
       })();
     };
+    $('#rules').onclick = function () { rulesSheet(); };
     $('#bud').onclick = function () {
       var B = db.settings.budgets || {};
       ask('<h2>Monthly budgets</h2><p class="mut">Leave empty for no limit.</p><div class="f">' + CATS.map(function (c) { return field(c, 'b_' + c, B[c] || '', 'text', 'inputmode="decimal"'); }).join('') + '</div>', function (d) {
@@ -826,7 +830,7 @@
     $('#bpm').onclick = function () { budMonth = shiftMonth(k, -1); budgetPage(); }; $('#bnm').onclick = function () { budMonth = shiftMonth(k, 1); budgetPage(); };
     view.querySelectorAll('.bin').forEach(function (i) { i.onchange = function () { var np = Object.assign({}, plan); if (i.value.trim() === '') delete np[i.dataset.c]; else np[i.dataset.c] = round2(num(i.value)); setPlan(np); }; });
     $('#bcopy').onclick = function () { var prev = P[shiftMonth(k, -1)]; if (!prev) { toast('Last month has no budget'); return; } var np = Object.assign({}, prev); if (plan.__inc != null) np.__inc = plan.__inc; else delete np.__inc; setPlan(np); toast('Budget copied'); };
-    $('#bavg').onclick = function () { var np = plan.__inc != null ? { __inc: plan.__inc } : {}; cats.forEach(function (c) { var s = 0; for (var m = 1; m <= 3; m++) { var d = md(shiftMonth(k, -m)).cats[c]; s += d ? d.amt : 0; } if (s > 0) np[c] = Math.ceil(s / 3); }); setPlan(np); toast('Filled with your average'); };
+    $('#bavg').onclick = function () { var np = plan.__inc != null ? { __inc: plan.__inc } : {}; cats.forEach(function (c) { var s = 0; for (var m = 1; m <= 3; m++) { var d = monthData(shiftMonth(k, -m), true).cats[c]; s += d ? d.amt : 0; } if (s > 0) np[c] = Math.ceil(s / 3); }); setPlan(np); toast('Filled with your average'); };
     $('#broll').onchange = function () { db.settings.rollover = this.checked; save(); budgetPage(); };
     $('#binc').onclick = function () { ask('<h2>Income this month</h2><p class="mut">By default it is the sum of your active income. Change it for this month only, or leave it empty to go back.</p><div class="f">' + field('Amount', 'inc', plan.__inc != null ? plan.__inc : '', 'text', 'inputmode="decimal"') + '</div>', function (d) { var np = Object.assign({}, plan), v = val(d, 'inc'); if (v === '') delete np.__inc; else np.__inc = round2(num(v)); setPlan(np); }); };
     $('#badd').onclick = function () { var c = $('#bnew').value.trim(); if (!c) return; var np = Object.assign({}, plan); np[c] = np[c] || 0; setPlan(np); };
@@ -865,13 +869,65 @@
     }
     b.onclick = run; $('#xtra').onkeydown = function (e) { if (e.key === 'Enter') run(); }; if (db.settings.extraPay) run();
   }
+  // ---- Where the money went: income on the left, groups of spending and what is left on the right ----
+  function monthIncome(k) {
+    var P = (db.settings.plan || {})[k]; if (P && P.__inc != null) return num(P.__inc);
+    var o = overviewData(); return o.inc + db.invoices.filter(function (x) { return x.status === 'paid' && (x.paidOn || x.issue || '').slice(0, 7) === k; }).reduce(function (a, x) { return a + totals(x).net; }, 0);
+  }
+  function flowCard(k, cur, grpT) {
+    var inc = monthIncome(k); if (!(inc > 0) || !(cur.total > 0)) return '';
+    var G = [['bill', 'Home bills', 'var(--c2)'], ['sub', 'Subscriptions', 'var(--c3)'], ['loan', 'Loans', 'var(--c1)'], ['buy', 'Purchases', 'var(--c4)']].filter(function (g) { return grpT[g[0]] > 0; }).map(function (g) { return { l: g[1], v: grpT[g[0]], c: g[2] }; });
+    var left = inc - cur.total; if (left > 0.5) G.push({ l: 'Left over', v: left, c: 'var(--ok)', ok: true });
+    var tot = Math.max(inc, cur.total), W = 640, H = 300, pad = 10, gap = 10, x0 = 150, x1 = 470, bw = 14, avail = H - gap * (G.length - 1);
+    var lh = avail * inc / tot, y = 0, svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="flow" role="img" aria-label="Where the money went">';
+    svg += '<rect x="' + (x0 - bw) + '" y="0" width="' + bw + '" height="' + lh + '" rx="4" fill="var(--acc)"/><text x="' + (x0 - bw - 10) + '" y="' + (lh / 2 - 6) + '" text-anchor="end" class="fl">Income</text><text x="' + (x0 - bw - 10) + '" y="' + (lh / 2 + 16) + '" text-anchor="end" class="fv">' + esc(money(inc)) + '</text>';
+    var ly = 0;
+    G.forEach(function (g) {
+      var h = avail * g.v / tot, sh = Math.min(h, Math.max(0, lh - ly));
+      if (sh > 0.5) svg += '<path d="M' + x0 + ' ' + ly + ' C' + (x0 + x1) / 2 + ' ' + ly + ' ' + (x0 + x1) / 2 + ' ' + y + ' ' + x1 + ' ' + y + ' L' + x1 + ' ' + (y + sh) + ' C' + (x0 + x1) / 2 + ' ' + (y + sh) + ' ' + (x0 + x1) / 2 + ' ' + (ly + sh) + ' ' + x0 + ' ' + (ly + sh) + 'Z" fill="' + g.c + '" opacity=".28"/>';
+      ly += sh;
+      svg += '<rect x="' + x1 + '" y="' + y + '" width="' + bw + '" height="' + Math.max(2, h) + '" rx="4" fill="' + g.c + '"/>';
+      g.cy = y + h / 2; y += h + gap;
+    });
+    var lastY = -1e9; G.forEach(function (g) { var ty = Math.max(g.cy, lastY + 42, 20); lastY = ty; g.ty = ty; });
+    var over = lastY + 24 - H; if (over > 0) { var top = 12; G.slice().reverse().forEach(function (g, i, arr) { var lim = H - 24 - i * 42; if (g.ty > lim) g.ty = lim; }); }
+    G.forEach(function (g) { svg += '<text x="' + (x1 + bw + 10) + '" y="' + (g.ty - 2) + '" class="fl">' + esc(g.l) + '</text><text x="' + (x1 + bw + 10) + '" y="' + (g.ty + 17) + '" class="fv">' + esc(money(g.v)) + ' · ' + Math.round(g.v / inc * 100) + '%</text>'; });
+    svg += '</svg>';
+    return '<div class="card" style="margin-top:14px"><h2>Where the money went</h2>' + svg + (left < -0.5 ? '<p style="color:var(--bad);margin:8px 0 0"><span>You spent more than came in this month:</span> ' + money(-left) + '</p>' : '') + '</div>';
+  }
+
+  // ---- Year in review ----
+  var revYear = null;
+  function yearPage() {
+    var y = revYear || new Date().getFullYear(), nowK = today().slice(0, 7), months = [];
+    for (var m = 1; m <= 12; m++) { var k = y + '-' + String(m).padStart(2, '0'); if (k > nowK) break; var d = monthData(k); months.push({ k: k, inc: monthIncome(k), out: d.total, d: d }); }
+    var inc = months.reduce(function (a, x) { return a + x.inc; }, 0), out = months.reduce(function (a, x) { return a + x.out; }, 0), kept = inc - out;
+    var cats = {}; months.forEach(function (x) { Object.keys(x.d.cats).forEach(function (c) { cats[c] = (cats[c] || 0) + x.d.cats[c].amt; }); });
+    var topC = Object.keys(cats).map(function (c) { return { c: c, v: cats[c] }; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 6);
+    var shops = {}; db.expenses.forEach(function (e) { if ((e.date || '').slice(0, 4) == y && e.vendor) { var n = e.vendor.trim(); shops[n] = (shops[n] || 0) + num(e.amount); } });
+    var topS = Object.keys(shops).map(function (n) { return { n: n, v: shops[n] }; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 5);
+    var once = db.expenses.filter(function (e) { return e.once && (e.date || '').slice(0, 4) == y; }).sort(function (a, b) { return num(b.amount) - num(a.amount); });
+    var worst = months.slice().sort(function (a, b) { return b.out - a.out; })[0], best = months.slice().sort(function (a, b) { return (b.inc - b.out) - (a.inc - a.out); })[0];
+    var subsY = db.subs.filter(function (x) { return x.active !== false; }).reduce(function (a, x) { return a + mineM(x) * 12; }, 0), max = Math.max.apply(null, months.map(function (x) { return Math.max(x.inc, x.out); }).concat([1]));
+    view.innerHTML = '<div class="top"><h1><span>Year in review</span> ' + y + '</h1><div class="row"><button class="btn s" id="yp" aria-label="Previous year">‹</button><button class="btn s" id="yn" aria-label="Next year">›</button></div></div>' +
+      (!months.length || out <= 0 ? '<div class="card empty">Nothing recorded in ' + y + ' yet.</div>' :
+      '<div class="dkpi bkpi">' + kpi('Came in', money(inc)) + kpi('Went out', money(out)) + kpi('You kept', money(kept), kept >= 0 ? 'ok' : 'bad') + kpi('Saving rate', inc > 0 ? Math.round(kept / inc * 100) + '%' : '—') + '</div>' +
+      '<div class="card" style="margin-top:14px"><h2>Month by month</h2><div class="bar" style="height:150px">' + months.map(function (x) { return '<div title="' + esc(monthName(x.k)) + '"><span class="bars"><i style="height:' + (x.inc / max * 100) + '%;background:var(--c4)"></i><i style="height:' + (x.out / max * 100) + '%;background:var(--c2)"></i></span><span>' + esc(monthName(x.k).slice(0, 3)) + '</span></div>'; }).join('') + '</div>' +
+      '<p class="mut" style="font-size:13px;margin-top:8px"><span>Most expensive month:</span> <b>' + esc(monthName(worst.k)) + '</b> (' + money(worst.out) + ') · <span>Best month for saving:</span> <b>' + esc(monthName(best.k)) + '</b> (' + money(best.inc - best.out) + ')</p></div>' +
+      '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>Where most of it went</h2><table><tbody>' + topC.map(function (x) { return '<tr><td>' + esc(x.c) + '</td><td class="r">' + money(x.v) + '</td><td class="r mut">' + Math.round(x.v / out * 100) + '%</td></tr>'; }).join('') + '</tbody></table></div>' +
+      '<div class="card"><h2>Shops where you spent the most</h2>' + (topS.length ? '<table><tbody>' + topS.map(function (x) { return '<tr><td>' + esc(x.n) + '</td><td class="r">' + money(x.v) + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="mut">Add purchases to see this.</p>') + '</div></div>' +
+      '<div class="grid g2" style="margin-top:14px"><div class="card"><h2>Subscriptions per year</h2><div style="font:600 28px var(--fd)">' + money(subsY) + '</div><p class="mut">' + money(subsY / 12) + ' <span>per month, at today\'s prices</span></p></div>' +
+      '<div class="card"><h2>One-off purchases</h2>' + (once.length ? '<table><tbody>' + once.slice(0, 6).map(function (e) { return '<tr><td>' + esc(e.vendor) + ' <span class="mut">' + fdate(e.date) + '</span></td><td class="r">' + money(num(e.amount)) + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="mut">Mark a purchase as one-off (a TV, a trip) so it does not spoil your averages.</p>') + '</div></div>');
+    $('#yp').onclick = function () { revYear = y - 1; yearPage(); }; $('#yn').onclick = function () { revYear = y + 1; yearPage(); };
+  }
+
   function overviewHtml() {
     if (!db.income.length && !db.loans.length) return '';
     var inc = db.income.filter(function (x) { return x.active !== false; }).reduce(function (a, x) { return a + incM(x); }, 0), ppl = Math.max(1, +db.settings.people || 1);
     var bl = Object.keys(BT).reduce(function (a, t) { var l = byType(t); return a + (l.length ? annual(l).cost / 12 / ppl : 0); }, 0);
     var sb = db.subs.filter(function (x) { return x.active !== false; }).reduce(function (a, x) { return a + mineM(x); }, 0);
     var ln = db.loans.reduce(function (a, L) { var i = loanInfo(L); return a + (i.done ? 0 : i.pay); }, 0);
-    var since = addDays(today(), -90), ex = db.expenses.filter(function (e) { return (e.date || '') >= since; }).reduce(function (a, e) { return a + num(e.amount); }, 0) / 3;
+    var since = addDays(today(), -90), ex = db.expenses.filter(function (e) { return (e.date || '') >= since && !e.once; }).reduce(function (a, e) { return a + num(e.amount); }, 0) / 3;
     var left = inc - bl - sb - ln - ex, row = function (n, v, c) { return '<tr><td>' + n + '</td><td class="r" style="color:' + (c || 'inherit') + '">' + money(v) + '</td></tr>'; };
     return '<div class="card" style="margin-bottom:14px"><h2>Your month at a glance</h2><table><tbody>' + row('Income', inc, 'var(--ok)') + row('Household bills (your share)', -bl) + row('Subscriptions', -sb) + row('Loan payments', -ln) + row('Other expenses (avg of last 3 months)', -ex) +
       '<tr style="background:var(--bg)"><td><b>Left over</b></td><td class="r"><b style="color:' + (left < 0 ? 'var(--bad)' : 'var(--ok)') + '">' + money(left) + '</b></td></tr></tbody></table><p class="mut" style="font-size:12px;margin:8px 0 0">Averages from the bills and expenses you registered. <a href="#/income">Income</a> · <a href="#/loans">Loans</a></p></div>';
@@ -1200,19 +1256,44 @@
     if (iDesc < 0) { var bl = 0; for (var k2 = 0; k2 < width; k2++) { if (k2 === dateCol || k2 === iAmt || k2 === iDeb || k2 === iCre) continue; var len = data.reduce(function (a, r) { return a + (parseAmt(r[k2]) == null || /[a-z]{3}/i.test(r[k2] || '') ? String(r[k2] || '').length : 0); }, 0); if (len > bl) { bl = len; iDesc = k2; } } }
     var items = data.map(function (r) {
       var a = iAmt >= 0 ? parseAmt(r[iAmt]) : ((parseAmt(r[iCre]) || 0) - Math.abs(parseAmt(r[iDeb]) || 0)); if (a == null) return null;
-      var desc = String(r[iDesc] || '').replace(/\s+/g, ' ').trim(); return { date: parseDay(r[dateCol]), desc: desc, amt: a, cat: guessCat(desc) };
+      var desc = String(r[iDesc] || '').replace(/\s+/g, ' ').trim(), ru = ruleFor(desc); return { date: parseDay(r[dateCol]), desc: desc, name: ru && ru.name || '', amt: a, cat: ru ? ru.cat : guessCat(desc), ruled: !!ru, cat0: ru ? ru.cat : guessCat(desc) };
     }).filter(Boolean);
     if (!items.length) { toast('No transactions found'); return; }
     var dup = function (x) { return db.expenses.some(function (e) { return e.date === x.date && Math.abs(num(e.amount) - Math.abs(x.amt)) < 0.005 && (e.vendor || '').toLowerCase() === x.desc.toLowerCase(); }); };
     var spend = items.filter(function (x) { return x.amt < 0; });
     ask('<h2>Import bank statement</h2><p class="mut">' + spend.length + ' payments found' + (items.length > spend.length ? ' (' + (items.length - spend.length) + ' incoming rows ignored)' : '') + '. Untick what you do not want, fix categories, then import. Rows already in Expenses are unticked.</p><div style="max-height:52vh;overflow:auto"><table><thead><tr><th></th><th>Date</th><th>Description</th><th class="r">Amount</th><th>Category</th></tr></thead><tbody>' +
-      spend.slice(0, 400).map(function (x, i) { return '<tr><td><input type="checkbox" style="width:auto" data-i="' + i + '" ' + (dup(x) ? '' : 'checked') + '></td><td class="mut">' + fdate(x.date) + '</td><td>' + esc(x.desc.slice(0, 60)) + (dup(x) ? ' <span class="tag">already added</span>' : '') + '</td><td class="r">' + money(-x.amt) + '</td><td><select data-c="' + i + '" style="padding:5px">' + CATS.map(function (c) { return '<option ' + (c === x.cat ? 'selected' : '') + '>' + c + '</option>'; }).join('') + '</select></td></tr>'; }).join('') + '</tbody></table></div>' + (spend.length > 400 ? '<p class="mut">Showing the first 400 of ' + spend.length + '.</p>' : ''), function (d) {
-      var n = 0; spend.slice(0, 400).forEach(function (x, i) { var cb = d.querySelector('[data-i="' + i + '"]'); if (!cb || !cb.checked) return; db.expenses.push({ id: uid(), date: x.date, vendor: x.desc.slice(0, 60) || 'Bank payment', cat: d.querySelector('[data-c="' + i + '"]').value, amount: round2(-x.amt), note: '', vat: 0, auto: true, bank: true }); n++; });
+      spend.slice(0, 400).map(function (x, i) { return '<tr><td><input type="checkbox" style="width:auto" data-i="' + i + '" ' + (dup(x) ? '' : 'checked') + '></td><td class="mut">' + fdate(x.date) + '</td><td>' + esc((x.name || x.desc).slice(0, 60)) + (x.ruled ? ' <span class="tag paid">rule</span>' : '') + (dup(x) ? ' <span class="tag">already added</span>' : '') + '</td><td class="r">' + money(-x.amt) + '</td><td><select data-c="' + i + '" style="padding:5px">' + CATS.map(function (c) { return '<option value="' + esc(c) + '" ' + (c === x.cat ? 'selected' : '') + '>' + c + '</option>'; }).join('') + '</select></td></tr>'; }).join('') + '</tbody></table></div>' + (spend.length > 400 ? '<p class="mut">Showing the first 400 of ' + spend.length + '.</p>' : ''), function (d) {
+      var n = 0; spend.slice(0, 400).forEach(function (x, i) { var cb = d.querySelector('[data-i="' + i + '"]'); if (!cb || !cb.checked) return; var cat = d.querySelector('[data-c="' + i + '"]').value; db.expenses.push({ id: uid(), date: x.date, vendor: (x.name || x.desc).slice(0, 60) || 'Bank payment', cat: cat, amount: round2(-x.amt), note: x.name ? x.desc.slice(0, 80) : '', vat: 0, auto: true, bank: true }); n++; if (cat !== x.cat0) learnRule(x.desc, cat); });
       save(); if (done) done(); toast(n + ' expenses imported');
     }, 'Import');
     dlg.style.width = 'min(920px,96vw)'; dlg.addEventListener('close', function () { dlg.style.width = ''; }, { once: true });
+    var h2 = dlg.querySelector('h2'); if (h2) h2.insertAdjacentHTML('afterend', '<div class="row" style="margin:-4px 0 8px"><button type="button" class="btn s" id="aicat">Sort with AI</button><span class="mut" style="font-size:12px">' + (db.settings.bankRules || []).length + ' <span>rules remembered</span> · <span>categories you change are remembered for next time</span></span></div>');
+    var ab = dlg.querySelector('#aicat'); if (ab) ab.onclick = function () {
+      if (!groqKey()) { toast('Turn on the AI in Settings first.'); return; }
+      var rowsU = spend.slice(0, 400).map(function (x, i) { return { x: x, i: i }; }).filter(function (o) { return !o.x.ruled; }), uniq = [];
+      rowsU.forEach(function (o) { if (uniq.indexOf(o.x.desc) < 0) uniq.push(o.x.desc); }); uniq = uniq.slice(0, 150);
+      if (!uniq.length) { toast('Everything already has a rule'); return; }
+      ab.disabled = true; ab.textContent = 'Thinking…';
+      groqCall('Classifica cada descrição de um movimento bancário português numa destas categorias (usa exatamente o nome): ' + CATS.join(', ') + '. Responde só com JSON no formato {"descrição": "categoria"}.\n' + JSON.stringify(uniq), false, true).then(function (map) {
+        var n = 0; rowsU.forEach(function (o) { var c = map && map[o.x.desc]; if (c && CATS.indexOf(c) > -1) { var sel = dlg.querySelector('[data-c="' + o.i + '"]'); if (sel) { sel.value = c; n++; } } });
+        ab.textContent = n + ' ✓'; toast(n + ' payments sorted by the AI — check before importing');
+      }).catch(function () { ab.disabled = false; ab.textContent = 'Sort with AI'; toast('The AI did not answer. Try again.'); });
+    };
   }
-  window.__ledgerly = window.__ledgerly || {}; window.__ledgerly.bankParse = function (t) { return splitCSV(t); }; window.__ledgerly.parseAmt = parseAmt;
+  function merchantKey(desc) { return String(desc).toLowerCase().replace(/\b(compra|pagamento|pag|trf|transf\w*|mb way|mbway|cartao|cart\w*|debito|d[eé]b\.?|pos|ref\.?|data)\b/g, ' ').replace(/[0-9]+[\/.\-:][0-9]+([\/.\-:][0-9]+)?/g, ' ').replace(/\d{3,}/g, ' ').replace(/[^a-zà-ú ]/g, ' ').replace(/\s+/g, ' ').trim().split(' ').slice(0, 3).join(' '); }
+  function ruleFor(desc) { var low = String(desc).toLowerCase(); return (db.settings.bankRules || []).filter(function (r) { return r.k && low.indexOf(r.k) > -1; }).sort(function (a, b) { return b.k.length - a.k.length; })[0]; }
+  function learnRule(desc, cat) { var k = merchantKey(desc); if (k.length < 3) return; var R = db.settings.bankRules || (db.settings.bankRules = []), r = R.filter(function (x) { return x.k === k; })[0]; if (r) r.cat = cat; else R.push({ k: k, cat: cat, name: '' }); }
+  function rulesSheet(back) {
+    var R = db.settings.bankRules || (db.settings.bankRules = []);
+    ask('<h2>Bank statement rules</h2><p class="mut">When a description contains the text, the payment gets this category (and name). Rules are also created when you change a category while importing.</p><div style="max-height:46vh;overflow:auto"><table><thead><tr><th>Contains</th><th>Category</th><th>Name</th><th></th></tr></thead><tbody>' +
+      (R.length ? R.map(function (r, i) { return '<tr><td><b>' + esc(r.k) + '</b></td><td>' + esc(r.cat) + '</td><td>' + esc(r.name || '—') + '</td><td class="r"><button type="button" class="btn s d" data-rr="' + i + '">Delete</button></td></tr>'; }).join('') : '<tr><td colspan="4" class="mut">No rules yet.</td></tr>') +
+      '</tbody></table></div><h2 style="margin-top:14px">New rule</h2><div class="f">' + field('Description contains (e.g. mb way ana)', 'rk', '') + catSelect('Home') + field('Show as (optional, e.g. Rent)', 'rn', '') + '</div>', function (d) {
+      var k = val(d, 'rk').toLowerCase(); if (!k) return; R.push({ k: k, cat: readCat(d) || 'Other', name: val(d, 'rn') }); save(); toast('Rule saved'); if (back) back();
+    }, 'Save rule');
+    wireCat(); dlg.querySelectorAll('[data-rr]').forEach(function (b) { b.onclick = function () { R.splice(+b.dataset.rr, 1); save(); dlg.close('x'); rulesSheet(back); }; });
+  }
+  window.__ledgerly
+ = window.__ledgerly || {}; window.__ledgerly.bankParse = function (t) { return splitCSV(t); }; window.__ledgerly.parseAmt = parseAmt;
 
 
   /* ---------- Cockpit (car app): bring fuel, services and car costs into Onyx ---------- */
