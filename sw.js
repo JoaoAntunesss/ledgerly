@@ -1,7 +1,7 @@
 /* Onyx service worker: app shell works offline. Bump CACHE when files change.
    Also: receives files from Android "Share" (manifest share_target) and checks bills due while the app is closed
    (periodic background sync), with a "I paid it" button on the notification. */
-const CACHE = 'ledgerly-v26';
+const CACHE = 'ledgerly-v25';
 const FILES = ['./', './index.html', './style.css', './js/config.js', './js/app.js', './js/i18n.js', './js/fx.js', './js/three.min.js', './manifest.json','./fonts/bricolage-grotesque-latin-wght-normal.woff2','./fonts/figtree-latin-wght-normal.woff2', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'ledgerly-due' && k !== 'ledgerly-share').map(k => caches.delete(k)))).then(() => self.clients.claim())); });
