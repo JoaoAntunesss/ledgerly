@@ -275,3 +275,4 @@ html[data-theme=onyx] .tag{background:#1c1c1c}
 html[data-theme=onyx][data-t]{--c1:#c9a96a;--c2:#e6e0d3;--c3:#8a7350;--c4:#6f7d74;--ok:#9fcf9a;--okb:#16231a}
 .flow{width:100%;height:auto;display:block}.flow .fl{font:600 14px var(--fd);fill:var(--text)}.flow .fv{font:500 13px Figtree,sans-serif;fill:var(--mut)}
 @media (max-width:640px){.flow .fl{font-size:21px}.flow .fv{font-size:19px}}
+.pdfout,.pdfout *{background:#fff!important;color:#1a1a1a!important;border-color:#ddd!important;box-shadow:none!important}

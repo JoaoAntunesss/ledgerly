@@ -26,7 +26,7 @@ jobs:
       - name: Versão no service worker
         run: sed -i "s/ledgerly-v25/ledgerly-${GITHUB_SHA::7}/" sw.js
       - name: Preparar
-        run: mkdir _site && cp -r index.html style.css manifest.json sw.js icon-192.png icon-512.png js fonts _site/
+        run: mkdir _site && cp -r index.html auth.html style.css manifest.json sw.js icon-192.png icon-512.png js fonts _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: _site }

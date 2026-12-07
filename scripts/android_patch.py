@@ -4,7 +4,10 @@ from PIL import Image
 m = 'android/app/src/main/AndroidManifest.xml'; s = open(m, encoding='utf-8').read()
 if 'android.permission.CAMERA' not in s:
     s = s.replace('<application', '<uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <application', 1)
-    open(m, 'w', encoding='utf-8').write(s)
+if 'android:scheme="onyx"' not in s:   # sign-in comes back from Chrome through onyx://auth
+    i = s.index('</intent-filter>', s.index('<activity')) + len('</intent-filter>')
+    s = s[:i] + '\n            <intent-filter>\n                <action android:name="android.intent.action.VIEW" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <category android:name="android.intent.category.BROWSABLE" />\n                <data android:scheme="onyx" />\n            </intent-filter>' + s[i:]
+open(m, 'w', encoding='utf-8').write(s)
 res = 'android/app/src/main/res'
 shutil.rmtree(res + '/mipmap-anydpi-v26', ignore_errors=True)
 src = Image.open('icon-512.png').convert('RGBA')

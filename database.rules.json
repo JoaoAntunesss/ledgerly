@@ -9,6 +9,14 @@
         ".write": "auth != null && data.child('members').child(auth.uid).exists()",
         "members": { "$uid": { ".write": "auth != null && auth.uid === $uid" } }
       }
+    },
+    "invites": {
+      "$ekey": {
+        ".read": "auth != null && auth.token.email != null && auth.token.email.toLowerCase().replace('.', ',') === $ekey",
+        "$hid": {
+          ".write": "auth != null && (root.child('households').child($hid).child('members').child(auth.uid).exists() || (auth.token.email != null && auth.token.email.toLowerCase().replace('.', ',') === $ekey && !newData.exists()))"
+        }
+      }
     }
   }
 }

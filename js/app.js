@@ -60,7 +60,22 @@
     var t = rows.map(function (r) { return r.map(function (c) { c = String(c == null ? '' : c); if (/^[=+\-@]/.test(c)) c = "'" + c; return /[",\n;]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\n');
     download(new Blob(['﻿' + t], { type: 'text/csv' }), name);
   }
-  function download(blob, name) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 3000); }
+  /* ---------- Android app (Capacitor): files, links and sign-in go through the phone, not the WebView ---------- */
+  var APK = !!(window.LEDGERLY_APK && window.Capacitor && window.Capacitor.nativePromise);
+  function nat(pl, m, o) { return window.Capacitor.nativePromise(pl, m, o || {}); }
+  function blobB64(b) { return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(String(r.result).split(',')[1] || ''); }; r.onerror = function () { no(r.error); }; r.readAsDataURL(b); }); }
+  function shareFile(blob, name) {
+    var path = String(name || 'file').replace(/[^\w.\-]+/g, '_');
+    return blobB64(blob).then(function (d) { return nat('Filesystem', 'writeFile', { path: path, data: d, directory: 'CACHE' }); })
+      .then(function (r) { return nat('Share', 'share', { title: name, files: [r.uri], dialogTitle: name }); })
+      .catch(function (e) { var m = (e && e.message) || String(e); if (!/cancel/i.test(m)) toast('Could not share the file: ' + m); });
+  }
+  function openUrl(u) { if (APK) return nat('Browser', 'open', { url: u }).catch(function () { location.href = u; }); window.open(u, '_blank', 'noopener'); }
+  if (APK) document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="http"]'); if (!a) return;
+    if (a.target === '_blank' || a.hostname !== location.hostname) { e.preventDefault(); openUrl(a.href); }
+  }, true);
+  function download(blob, name) { if (APK) { shareFile(blob, name); return; } var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 3000); }
 
   /* ---------- tiny UI kit ---------- */
   var pendingPriv = null;
@@ -149,7 +164,7 @@
     return out;
   }
   function welcomeHtml() {
-    return '<div class="card welcome"><h2 style="font-size:20px">Welcome to Onyx 👋</h2><p class="mut">Everything stays on your device unless you turn on sync. What do you want to manage?</p><div class="grid g3">' +
+    return '<div class="card welcome"><h2 style="font-size:20px">Welcome to Onyx 👋</h2><p class="mut">Everything stays on your device unless you turn on sync. What do you want to manage?</p>' + (syncCfg() ? '' : '<p style="margin:0 0 14px"><button class="btn p" data-act="glogin">Sign in with Google</button> <span class="mut" style="font-size:13px">to bring your data from another device or join a shared account</span></p>') + '<div class="grid g3">' +
       '<button class="pick" data-mode="home"><b>🏠 Home & family</b><span>Bills, subscriptions, loans, savings, shared costs</span></button>' +
       '<button class="pick" data-mode="work"><b>💼 My business</b><span>Invoices, clients, expenses, VAT</span></button>' +
       '<button class="pick" data-mode="both"><b>✨ Both</b><span>Everything in one place</span></button></div>' +
@@ -234,7 +249,7 @@
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__installEvt = e; var b = $('#installbtn'); if (b) b.hidden = false; });
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-act]'); if (!t) return; var a = t.dataset.act;
-    if (a === 'theme') themeSheet(); else if (a === 'search') searchSheet(); else if (a === 'lang') { try { localStorage.setItem('ledgerly.lang', localStorage.getItem('ledgerly.lang') === 'pt' ? 'en' : 'pt'); } catch (e) { } location.reload(); } else if (a === 'quick') quickSheet(); else if (a === 'adddoc') addDocSheet(); else if (a === 'more') moreSheet(); else if (a === 'install') installApp(); else if (a === 'family') { if (dlg.open) dlg.close('x'); var jump = function () { var f = $('#family'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; if (location.hash !== '#/settings') { location.hash = '#/settings'; setTimeout(jump, 250); } else jump(); }
+    if (a === 'glogin') { if (dlg.open) dlg.close('x'); acctLogin(); } else if (a === 'theme') themeSheet(); else if (a === 'search') searchSheet(); else if (a === 'lang') { try { localStorage.setItem('ledgerly.lang', localStorage.getItem('ledgerly.lang') === 'pt' ? 'en' : 'pt'); } catch (e) { } location.reload(); } else if (a === 'quick') quickSheet(); else if (a === 'adddoc') addDocSheet(); else if (a === 'more') moreSheet(); else if (a === 'install') installApp(); else if (a === 'family') { if (dlg.open) dlg.close('x'); var jump = function () { var f = $('#family'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; if (location.hash !== '#/settings') { location.hash = '#/settings'; setTimeout(jump, 250); } else jump(); }
   });
 
 
@@ -412,11 +427,21 @@
     var p = $('#paid'), u = $('#unpaid');
     if (p) p.onclick = function () { set(function () { inv.status = 'paid'; inv.paidOn = today(); }); toast('Marked as paid'); };
     if (u) u.onclick = function () { set(function () { inv.status = 'sent'; delete inv.paidOn; }); };
-    $('#print').onclick = function () { document.title = inv.number; window.print(); document.title = 'Onyx — invoices & expenses'; };
+    $('#print').onclick = function () { if (APK) { invoicePdf(inv); return; } document.title = inv.number; window.print(); document.title = 'Onyx — invoices & expenses'; };
     $('#dup').onclick = function () { var n = JSON.parse(JSON.stringify(inv)); n.id = uid(); n.number = nextNumber(); n.status = 'draft'; n.issue = today(); n.due = addDays(today(), +s.terms || 30); delete n.paidOn; db.invoices.push(n); save(); location.hash = '#/edit/' + n.id; };
     $('#del').onclick = function () { ask('<h2>Delete ' + esc(inv.number) + '?</h2><p class="mut">This cannot be undone.</p>', function () { db.invoices = db.invoices.filter(function (i) { return i.id !== inv.id; }); save(); location.hash = '#/invoices'; }, 'Delete'); };
   }
 
+  var h2pLoaded = null;
+  function invoicePdf(inv) {
+    var el = $('.doc'); if (!el) return; toast('Making the PDF…');
+    h2pLoaded = h2pLoaded || loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js');
+    h2pLoaded.then(function () {
+      el.classList.add('pdfout');
+      return window.html2pdf().set({ margin: 10, filename: inv.number + '.pdf', html2canvas: { scale: 2, backgroundColor: '#ffffff' }, jsPDF: { unit: 'mm', format: 'a4' } }).from(el).outputPdf('blob');
+    }).then(function (b) { el.classList.remove('pdfout'); return shareFile(b, inv.number + '.pdf'); })
+      .catch(function (e) { el.classList.remove('pdfout'); h2pLoaded = null; toast('Could not make the PDF: ' + ((e && e.message) || e)); });
+  }
   function clients() {
     view.innerHTML = '<div class="top"><h1>Clients</h1><button class="btn p" id="new">+ New client</button></div><div class="card" id="c"></div>';
     function draw() {
@@ -622,7 +647,7 @@
     if (f) { if (f.size > 8 * 1024 * 1024) { toast('Attachment is over 8 MB — not saved'); return; } it.file = { name: f.name, type: f.type }; idbPut(it.id, f).catch(function () { toast('Could not store the attachment'); }); }
   }
   function openAttach(id) {
-    idbGet(id).then(function (b) { if (!b) { toast('Attachment not found on this device'); return; } window.open(URL.createObjectURL(b), '_blank'); }).catch(function () { toast('Could not open the attachment'); });
+    idbGet(id).then(function (b) { if (!b) { toast('Attachment not found on this device'); return; } if (APK) { shareFile(b, b.name || 'attachment'); return; } window.open(URL.createObjectURL(b), '_blank'); }).catch(function () { toast('Could not open the attachment'); });
   }
 
   /* ---------- alerts, upcoming payments, forecast ---------- */
@@ -1366,8 +1391,33 @@
   function googleToken(cfg) {
     return fbAuth(cfg).then(function (au) { return new Promise(function (ok) { var u = au.onAuthStateChanged(function (user) { u(); ok(user); }); }); }).then(function (user) { if (!user) throw new Error('Signed out of Google — sign in again in Settings'); return user.getIdToken(); });
   }
+  function authUser(au) { return new Promise(function (ok) { var u = au.onAuthStateChanged(function (user) { u(); ok(user); }); }); }
+  // In the Android app the Google window cannot open inside the app, so sign-in happens in Chrome (onyx-auth.html)
+  // and Chrome hands a one-time Google token back to the app through the onyx:// link.
+  var AUTH_PAGE = 'https://joaoantunesss.github.io/ledgerly/auth.html', authWait = null;
+  function onAppUrl(u) {
+    if (!u || u.indexOf('onyx://auth') !== 0 || !authWait) return;
+    var m = /[?#&]t=([^&#]+)/.exec(u), w = authWait; authWait = null;
+    try { nat('Browser', 'close'); } catch (e) { }
+    if (m) w.ok(decodeURIComponent(m[1])); else w.no(new Error('Sign-in was cancelled'));
+  }
+  if (APK) {
+    try { window.Capacitor.nativeCallback('App', 'addListener', { eventName: 'appUrlOpen' }, function (d) { onAppUrl(d && d.url); }); } catch (e) { }
+  }
+  function apkGoogleToken() {
+    return new Promise(function (ok, no) {
+      authWait = { ok: ok, no: no }; setTimeout(function () { if (authWait && authWait.ok === ok) { authWait = null; no(new Error('Sign-in took too long — try again')); } }, 300000);
+      location.href = AUTH_PAGE + '#app';   // external page → the app opens it in Chrome
+    });
+  }
   function googleLogin(cfg) {
-    return fbAuth(cfg).then(function (au) { var p = new window.firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); return au.currentUser ? { user: au.currentUser } : au.signInWithPopup(p); }).then(function (r) { return { uid: r.user.uid, email: r.user.email, name: r.user.displayName }; });
+    return fbAuth(cfg).then(function (au) {
+      return authUser(au).then(function (user) {
+        if (user) return { user: user };
+        if (APK) return apkGoogleToken().then(function (t) { return au.signInWithCredential(window.firebase.auth.GoogleAuthProvider.credential(t)); });
+        var p = new window.firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); return au.signInWithPopup(p);
+      });
+    }).then(function (r) { return { uid: r.user.uid, email: r.user.email, name: r.user.displayName }; });
   }
   function fbToken(cfg) {
     if (cfg.mode === 'google' || cfg.google) return googleToken(cfg);
@@ -1446,10 +1496,117 @@
       googleLogin(cfg).then(function (u) { cfg.hid = u.uid; cfg.email = u.email; cfg.cols = PERSONAL.slice(); lsSet(SYNCKEY, JSON.stringify(cfg)); lsSet(METAKEY, null); syncStatus = 'Syncing…'; settings(); return runSync(true).then(function () { settings(); }); }).catch(function (e) { toast('Google sign-in failed: ' + (e.message || e)); });
     };
   }
+  /* ---------- Onyx account: Google sign-in + one shared space that you can invite people to by email ---------- */
+  function ekey(e) { return String(e || '').trim().toLowerCase().replace(/\./g, ','); }
+  function rtdb(path, tok, method, body) {
+    return fetch(BUILTIN.url + '/' + path + '.json?auth=' + encodeURIComponent(tok), { method: method || 'GET', body: body === undefined ? undefined : JSON.stringify(body) })
+      .then(function (r) { if (!r.ok) { var e = new Error('database ' + r.status); e.status = r.status; throw e; } return r.json(); });
+  }
+  function acctBase() { return { mode: 'acct', google: true, url: BUILTIN.url, apiKey: BUILTIN.apiKey, projectId: BUILTIN.projectId }; }
+  var acctBusy = false, acctPeople = null, acctInv = [];
+  function acctLogin() {
+    if (acctBusy) return; acctBusy = true; var base = acctBase(); toast('Opening Google…');
+    return googleLogin(base).then(function (u) {
+      return googleToken(base).then(function (tok) {
+        return rtdb('users/' + u.uid + '/acct', tok).then(function (a) {
+          if (a && a.code) return a;
+          var code = newCode(true);
+          return sha(code).then(function (hid) {
+            return rtdb('households/' + hid + '/members/' + u.uid, tok, 'PUT', { e: u.email || '', n: u.name || '', t: Date.now(), o: 1 })
+              .then(function () { return rtdb('users/' + u.uid + '/acct', tok, 'PUT', { code: code, hid: hid }); }).then(function () { return { code: code, hid: hid }; });
+          });
+        }).then(function (a) {
+          lsSet(SYNCKEY, JSON.stringify(Object.assign(base, { code: a.code, hid: a.hid, uid: u.uid, email: u.email, name: u.name || '', cols: PERSONAL.slice() }))); lsSet(METAKEY, null);
+          syncStatus = 'Syncing…'; acctRefresh();
+          return runSync(true).then(function () { toast('Signed in as ' + u.email); acctRefresh(); return acctInvites(true); });
+        });
+      });
+    }).catch(function (e) { toast('Google sign-in failed: ' + ((e && e.message) || e)); }).then(function () { acctBusy = false; });
+  }
+  function acctRefresh() { if (dlg.open) return; if (location.hash.indexOf('#/settings') === 0) settings(); else route(); }
+  function acctInvites(show) {
+    var c = syncCfg(); if (!c || c.mode !== 'acct') return Promise.resolve([]);
+    return googleToken(c).then(function (tok) { return rtdb('invites/' + ekey(c.email), tok); }).catch(function () { return null; }).then(function (inv) {
+      inv = inv || {}; acctInv = Object.keys(inv).filter(function (h) { return h !== c.hid && inv[h] && inv[h].code; }).map(function (h) { return Object.assign({ hid: h }, inv[h]); });
+      if (acctInv.length && show && !dlg.open) inviteAsk(acctInv[0]);
+      return acctInv;
+    });
+  }
+  function inviteAsk(i) {
+    ask('<h2>Invitation to a shared account</h2><p><b>' + esc(i.fromName || i.from || '') + '</b> <span class="mut">' + esc(i.from || '') + '</span></p><p>invited you to share their Onyx account. You will both see and edit the same bills, expenses, income and goals.</p><p class="mut" style="font-size:13px">What you have now is joined with their data. Items you mark as Private (only me) stay yours.</p><p><button type="button" class="btn s d" id="idecl">Decline</button></p>', function () { inviteAccept(i); }, 'Join account');
+    var d = dlg.querySelector('#idecl'); if (d) d.onclick = function () { var c = syncCfg(); dlg.close('x'); googleToken(c).then(function (tok) { return rtdb('invites/' + ekey(c.email) + '/' + i.hid, tok, 'DELETE'); }).then(function () { toast('Invitation declined'); acctInv = acctInv.filter(function (x) { return x.hid !== i.hid; }); acctRefresh(); }).catch(function (e) { toast(e.message); }); };
+  }
+  function inviteAccept(i) {
+    var c = syncCfg(); if (!c) return;
+    sha(i.code).then(function (h) { if (h !== i.hid) throw new Error('This invitation is not valid'); return googleToken(c); }).then(function (tok) {
+      var me = { e: c.email || '', n: c.name || '', t: Date.now() }, old = c.hid, k = ekey(c.email), skip = function () { };
+      return rtdb('households/' + i.hid + '/members/' + c.uid, tok, 'PUT', me)
+        .then(function () { return rtdb('users/' + c.uid + '/acct', tok, 'PUT', { code: i.code, hid: i.hid }); })
+        .then(function () { return rtdb('households/' + old + '/members/' + c.uid, tok, 'DELETE').catch(skip); })
+        .then(function () { return rtdb('invites/' + k + '/' + i.hid, tok, 'DELETE').catch(skip); })
+        .then(function () { return rtdb('households/' + i.hid + '/invited/' + k, tok, 'DELETE').catch(skip); });
+    }).then(function () {
+      c.code = i.code; c.hid = i.hid; c.cols = PERSONAL.slice(); lsSet(SYNCKEY, JSON.stringify(c)); lsSet(METAKEY, null); acctPeople = null;
+      acctInv = acctInv.filter(function (x) { return x.hid !== i.hid; }); syncStatus = 'Syncing…'; acctRefresh();
+      return runSync(true).then(function () { toast('Shared account joined'); acctRefresh(); });
+    }).catch(function (e) { toast('Could not join: ' + ((e && e.message) || e)); });
+  }
+  function acctLoadPeople() {
+    var c = syncCfg(); if (!c || c.mode !== 'acct') return;
+    googleToken(c).then(function (tok) { return Promise.all([rtdb('households/' + c.hid + '/members', tok), rtdb('households/' + c.hid + '/invited', tok)]); }).then(function (r) {
+      acctPeople = { m: r[0] || {}, i: r[1] || {} }; var box = $('#apeople'); if (box) { box.innerHTML = acctPeopleHtml(c); acctPeopleWire(c); }
+    }).catch(function () { acctPeople = { m: {}, i: {} }; var box = $('#apeople'); if (box) box.innerHTML = '<p class="mut">Could not load the people in this account.</p>'; });
+  }
+  function acctPeopleHtml(c) {
+    if (!acctPeople) return '<p class="mut">Loading…</p>';
+    var m = acctPeople.m, rows = Object.keys(m).map(function (u) { var x = m[u] || {}; return '<tr><td><b>' + esc(x.n || x.e || 'Member') + '</b>' + (u === c.uid ? ' <span class="tag">you</span>' : '') + '<div class="mut">' + esc(x.e || '') + '</div></td><td class="r">' + (u === c.uid ? '' : '<button class="btn s d" data-rmm="' + esc(u) + '">Remove</button>') + '</td></tr>'; });
+    Object.keys(acctPeople.i).forEach(function (k) { var x = acctPeople.i[k] || {}; rows.push('<tr><td><b>' + esc(x.e || k.replace(/,/g, '.')) + '</b> <span class="tag sent">invited</span><div class="mut">Waiting for them to sign in with this email</div></td><td class="r"><button class="btn s" data-rmi="' + esc(k) + '">Cancel</button></td></tr>'); });
+    return rows.length ? '<table><tbody>' + rows.join('') + '</tbody></table>' : '<p class="mut">Only you for now.</p>';
+  }
+  function acctPeopleWire(c) {
+    view.querySelectorAll('[data-rmm]').forEach(function (b) { b.onclick = function () { ask('<h2>Remove this person?</h2><p class="mut">They stop receiving changes. What they already have on their phone stays there.</p>', function () { googleToken(c).then(function (tok) { return rtdb('households/' + c.hid + '/members/' + b.dataset.rmm, tok, 'DELETE'); }).then(function () { toast('Removed'); acctLoadPeople(); }).catch(function (e) { toast(e.message); }); }, 'Remove'); }; });
+    view.querySelectorAll('[data-rmi]').forEach(function (b) { b.onclick = function () { var k = b.dataset.rmi; googleToken(c).then(function (tok) { return rtdb('invites/' + k + '/' + c.hid, tok, 'DELETE').catch(function () { }).then(function () { return rtdb('households/' + c.hid + '/invited/' + k, tok, 'DELETE'); }); }).then(function () { toast('Invitation cancelled'); acctLoadPeople(); }).catch(function (e) { toast(e.message); }); }; });
+  }
+  function acctInvite(email) {
+    var c = syncCfg(); email = String(email || '').trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('Enter a valid email'); return; }
+    if (email === String(c.email || '').toLowerCase()) { toast('That is your own email'); return; }
+    var k = ekey(email);
+    googleToken(c).then(function (tok) {
+      return rtdb('invites/' + k + '/' + c.hid, tok, 'PUT', { code: c.code, from: c.email || '', fromName: c.name || '', t: Date.now() })
+        .then(function () { return rtdb('households/' + c.hid + '/invited/' + k, tok, 'PUT', { e: email, t: Date.now() }); });
+    }).then(function () {
+      acctLoadPeople(); var inp = $('[name=aemail]'); if (inp) inp.value = '';
+      var msg = 'Convidei-te para a minha conta no Onyx. Instala a app em https://awdigital.pt/onyx/ e entra com o Google usando ' + email + '.';
+      ask('<h2>Invitation sent</h2><p>Tell them to install Onyx and <b>sign in with Google</b> using:</p><p><b>' + esc(email) + '</b></p><p class="mut">The invitation shows up as soon as they sign in.</p>', function () {
+        if (APK) nat('Share', 'share', { text: msg, dialogTitle: 'Send the invitation' }).catch(function () { });
+        else if (navigator.share) navigator.share({ text: msg }).catch(function () { });
+        else if (navigator.clipboard) navigator.clipboard.writeText(msg).then(function () { toast('Message copied'); });
+      }, 'Send them a message');
+    }).catch(function (e) { toast(e.status === 401 || e.status === 403 ? 'Invitations are not switched on in the database yet' : 'Could not invite: ' + e.message); });
+  }
+  function acctHtml(c) {
+    if (!c) return '<div class="card acct" style="margin-top:14px"><h2>☁️ Onyx account</h2><p class="mut">Sign in with Google to keep the same data on your phone and computer, and to share the account with your partner or family by email.</p><div class="row"><button class="btn p" data-act="glogin">Sign in with Google</button></div><p class="mut" style="font-size:12px;margin:10px 0 0">Optional. Without an account everything stays only on this device.</p></div>';
+    return '<div class="card acct" style="margin-top:14px"><h2>☁️ Onyx account <span class="tag paid">on</span></h2><p class="mut" style="margin:0 0 10px">Signed in as <b>' + esc(c.email || '') + '</b></p>' +
+      (acctInv.length ? '<div class="card" style="margin:0 0 12px;border-color:var(--acc)"><b>' + esc(acctInv[0].fromName || acctInv[0].from) + '</b> <span>invited you to their account.</span> <button class="btn s p" id="ainv">See invitation</button></div>' : '') +
+      '<h2 style="font-size:15px;margin:6px 0">People in this account</h2><div id="apeople">' + acctPeopleHtml(c) + '</div>' +
+      '<div class="row" style="margin-top:12px;align-items:flex-end"><div style="flex:1;min-width:200px"><label>Invite by email</label><input name="aemail" type="email" inputmode="email" autocomplete="off" placeholder="name@gmail.com"></div><button class="btn p" id="ainvite">Invite</button></div>' +
+      '<p class="mut" style="font-size:12px;margin:8px 0 12px">The other person signs in to Onyx with that Google email and accepts. From then on you both see the same data. Mark single items as Private (only me) to keep them out.</p>' +
+      '<div class="row"><button class="btn" id="async">Sync now</button><button class="btn d" id="aout">Sign out</button></div><p class="mut" style="font-size:12px;margin:10px 0 0" id="astat">' + esc(syncStatus || (c.last ? 'Last sync ' + new Date(c.last).toLocaleString() : 'Not synced yet')) + '</p></div>';
+  }
+  function acctWire(c) {
+    if (!c) return;
+    if (!acctPeople) acctLoadPeople(); else acctPeopleWire(c);
+    var ai = $('#ainv'); if (ai) ai.onclick = function () { inviteAsk(acctInv[0]); };
+    $('#ainvite').onclick = function () { acctInvite($('[name=aemail]').value); };
+    $('#async').onclick = function () { syncStatus = 'Syncing…'; $('#astat').textContent = syncStatus; runSync(true).then(function () { var e = $('#astat'); if (e) e.textContent = syncStatus; return acctInvites(false); }).then(function (l) { if (l && l.length) settings(); }); };
+    $('#aout').onclick = function () { ask('<h2>Sign out?</h2><p class="mut">Your data stays on this device; it just stops syncing.</p>', function () { fbAuth(c).then(function (a) { return a.signOut(); }).catch(function () { }); lsSet(SYNCKEY, null); lsSet(METAKEY, null); acctPeople = null; acctInv = []; settings(); }, 'Sign out'); };
+  }
   function familyHtml() {
     var c = syncCfg(), secure = !!(window.crypto && crypto.subtle);
+    if (c && c.mode === 'acct') return acctHtml(c);
     if (c && c.mode === 'google') return googleHtml();
-    if (!c) return familyHtml2(c, secure) + googleHtml();
+    if (!c) return acctHtml(null) + (secure ? '<details style="margin-top:12px"><summary class="mut" style="cursor:pointer">Other ways to sync (family code, password)</summary>' + familyHtml2(c, secure) + googleHtml() + '</details>' : '');
     return familyHtml2(c, secure);
   }
   function familyHtml2(c, secure) {
@@ -1462,7 +1619,7 @@
         '<details style="margin-top:12px"><summary class="mut" style="cursor:pointer">One-time Firebase setup</summary><ol class="mut" style="font-size:13px"><li>Firebase console → Authentication → Sign-in method → enable <b>Anonymous</b>.</li><li>Realtime Database → Rules → add: <pre style="background:var(--bg);padding:10px;border-radius:8px;overflow:auto">"households": { "$hid": { ".read": "auth != null", ".write": "auth != null" } }</pre></li><li>Project settings → copy the Web API key and the database URL here.</li></ol></details>') : '<p class="mut">Family sync needs this page to be served over https (for example GitHub Pages).</p>') + '</div>';
   }
   function familyWire() {
-    var c = syncCfg(); googleWire(); if (c && c.mode === 'google') return;
+    var c = syncCfg(); if (c && c.mode === 'acct') { acctWire(c); return; } googleWire(); if (c && c.mode === 'google') return;
     if (c) {
       $('#fcopy').onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(c.code) : Promise.reject()).then(function () { toast('Code copied'); }, function () { prompt('Copy the code', c.code); }); };
       $('#fsync').onclick = function () { syncStatus = 'Syncing…'; $('#fstat').textContent = syncStatus; runSync(true).then(function () { var e = $('#fstat'); if (e) e.textContent = syncStatus; }); };
@@ -1484,6 +1641,7 @@
     $('#fcreate').onclick = function () { go(newCode($('[name=fpreset]').value === 'all')); };
     $('#fjoin').onclick = function () { ask('<h2>Join a family space</h2><div class="f">' + field('Family code', 'code', '', 'text', 'placeholder="xxxx-xxxx-xxxx-xxxx" required') + '</div>', function (d) { var cd = val(d, 'code').toLowerCase().replace(/\s/g, ''); if (cd.length < 12) { toast('That code looks too short'); return; } go(cd); }, 'Join'); };
   }
+  setTimeout(function () { var c = syncCfg(); if (c) runSync().then(function () { if (c.mode === 'acct') return acctInvites(true).then(function (l) { if (l.length) acctRefresh(); }); }); }, 1200);
   window.__ledgerly = window.__ledgerly || {}; window.__ledgerly.runSync = runSync; window.__famOn = function () { return !!syncCfg(); };
 
   function billCard(t) {
