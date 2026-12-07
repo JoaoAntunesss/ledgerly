@@ -889,9 +889,9 @@
       svg += '<rect x="' + x1 + '" y="' + y + '" width="' + bw + '" height="' + Math.max(2, h) + '" rx="4" fill="' + g.c + '"/>';
       g.cy = y + h / 2; y += h + gap;
     });
-    var lastY = -1e9; G.forEach(function (g) { var ty = Math.max(g.cy, lastY + 42, 20); lastY = ty; g.ty = ty; });
-    var over = lastY + 24 - H; if (over > 0) { var top = 12; G.slice().reverse().forEach(function (g, i, arr) { var lim = H - 24 - i * 42; if (g.ty > lim) g.ty = lim; }); }
-    G.forEach(function (g) { svg += '<text x="' + (x1 + bw + 10) + '" y="' + (g.ty - 2) + '" class="fl">' + esc(g.l) + '</text><text x="' + (x1 + bw + 10) + '" y="' + (g.ty + 17) + '" class="fv">' + esc(money(g.v)) + ' · ' + Math.round(g.v / inc * 100) + '%</text>'; });
+    var lastY = -1e9; G.forEach(function (g) { var ty = Math.max(g.cy, lastY + 52, 22); lastY = ty; g.ty = ty; });
+    var over = lastY + 24 - H; if (over > 0) { var top = 12; G.slice().reverse().forEach(function (g, i, arr) { var lim = H - 26 - i * 52; if (g.ty > lim) g.ty = lim; }); }
+    G.forEach(function (g) { svg += '<text x="' + (x1 + bw + 10) + '" y="' + (g.ty - 2) + '" class="fl">' + esc(g.l) + '</text><text x="' + (x1 + bw + 10) + '" y="' + (g.ty + 21) + '" class="fv">' + esc(money(g.v)) + ' · ' + Math.round(g.v / inc * 100) + '%</text>'; });
     svg += '</svg>';
     return '<div class="card" style="margin-top:14px"><h2>Where the money went</h2>' + svg + (left < -0.5 ? '<p style="color:var(--bad);margin:8px 0 0"><span>You spent more than came in this month:</span> ' + money(-left) + '</p>' : '') + '</div>';
   }
