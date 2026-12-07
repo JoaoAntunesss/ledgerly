@@ -2,7 +2,7 @@
   "name": "ledgerly",
   "version": "1.0.0",
   "private": true,
-  "description": "Ledgerly — web app + Android APK (Capacitor)",
+  "description": "Onyx — web app + Android APK (Capacitor)",
   "scripts": { "www": "node scripts/prepare-www.mjs" },
   "dependencies": {
     "@capacitor/android": "^6.1.2",

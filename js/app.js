@@ -1,4 +1,4 @@
-/* Ledgerly — local-first invoices & expenses. Plain JS, no dependencies.
+/* Onyx — local-first invoices & expenses. Plain JS, no dependencies.
    Data lives in localStorage under KEY; use Settings → Backup to export/import it. */
 (function () {
   'use strict';
@@ -80,7 +80,7 @@
     var h = location.hash.replace(/^#\/?/, '').split('/'), name = h[0] || 'dashboard';
     if (!routes[name]) name = 'dashboard';
     document.querySelectorAll('#nav a').forEach(function (a) { a.classList.toggle('on', a.dataset.r === (name === 'invoice' || name === 'edit' ? 'invoices' : name)); });
-    routes[name](h[1], h[2]); window.scrollTo(0, 0); view.dataset.page = name; document.title = 'Ledgerly'; tabOn(name); decorateEmpty(name); if (window.__fx) window.__fx.after(name);
+    routes[name](h[1], h[2]); window.scrollTo(0, 0); view.dataset.page = name; document.title = 'Onyx'; tabOn(name); decorateEmpty(name); if (window.__fx) window.__fx.after(name);
   }
   var EMPTY_ICON = {"docs": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 13h4l1.5 3h5L16 13h4\"/><path d=\"M5.5 5h13L21 13v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6z\"/></svg>", "bills": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M13 2 4 14h7l-1 8 9-12h-7z\"/></svg>", "subs": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M17 2l3 3-3 3\"/><path d=\"M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3\"/><path d=\"M20 13v2a4 4 0 0 1-4 4H4\"/></svg>", "income": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><ellipse cx=\"9\" cy=\"7\" rx=\"6\" ry=\"3\"/><path d=\"M3 7v5c0 1.7 2.7 3 6 3s6-1.3 6-3V7\"/><path d=\"M9 15v2c0 1.7 2.7 3 6 3s6-1.3 6-3v-5c0-1.6-2.4-2.9-5.5-3\"/></svg>", "loans": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 9.5 12 4l9 5.5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18\"/></svg>", "wealth": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/></svg>", "split": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c.7-3.5 3.3-5.5 6.5-5.5s5.8 2 6.5 5.5\"/><path d=\"M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.5 3.5 5.2\"/></svg>", "reminders": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 3 4.5 6v5.5c0 4.5 3.2 8.3 7.5 9.5 4.3-1.2 7.5-5 7.5-9.5V6z\"/><path d=\"m9 12 2 2 4-4\"/></svg>", "expenses": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6 3h12v18l-3-2-3 2-3-2-3 2z\"/><path d=\"M9 8h6M9 12h6M9 16h3\"/></svg>", "invoices": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z\"/><path d=\"M14 3v5h5M9 13h6M9 17h4\"/></svg>", "clients": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c.8-4 4-6 8-6s7.2 2 8 6\"/></svg>"};
   var EMPTY_TITLE = { docs: 'All caught up', bills: 'No bills yet', subs: 'No subscriptions yet', income: 'No income yet', loans: 'No loans yet', wealth: 'Nothing here yet', split: 'No shared groups yet', reminders: 'Nothing to remind you about', expenses: 'No expenses yet', invoices: 'No invoices yet', clients: 'No clients yet' };
@@ -149,7 +149,7 @@
     return out;
   }
   function welcomeHtml() {
-    return '<div class="card welcome"><h2 style="font-size:20px">Welcome to Ledgerly 👋</h2><p class="mut">Everything stays on your device unless you turn on sync. What do you want to manage?</p><div class="grid g3">' +
+    return '<div class="card welcome"><h2 style="font-size:20px">Welcome to Onyx 👋</h2><p class="mut">Everything stays on your device unless you turn on sync. What do you want to manage?</p><div class="grid g3">' +
       '<button class="pick" data-mode="home"><b>🏠 Home & family</b><span>Bills, subscriptions, loans, savings, shared costs</span></button>' +
       '<button class="pick" data-mode="work"><b>💼 My business</b><span>Invoices, clients, expenses, VAT</span></button>' +
       '<button class="pick" data-mode="both"><b>✨ Both</b><span>Everything in one place</span></button></div>' +
@@ -299,7 +299,7 @@
     }).join('') : '<div class="empty">Nothing recorded for this month yet. Add a purchase, a bill or a subscription.</div>') + '</div>';
     var T = +db.settings.saveTarget || 0, ideas = savingIdeas();
     if (T && !Object.keys(picked).length) autoPick(ideas, T);
-    h += '<div class="card" style="margin-top:14px"><h2>🎯 Save more</h2><p class="mut" style="margin-top:-6px">How much would you like to save each month? Ledgerly looks at your subscriptions, bills and purchases and shows where to cut.</p><div class="row" style="margin-bottom:12px"><input id="tgt" inputmode="decimal" style="width:130px" placeholder="€ per month" value="' + (T || '') + '"><button class="btn p" id="plan">Find savings</button>' + [50, 100, 200].map(function (v) { return '<button class="btn s" data-t="' + v + '">' + money(v) + '</button>'; }).join('') + '</div><div id="planbox"></div></div>';
+    h += '<div class="card" style="margin-top:14px"><h2>🎯 Save more</h2><p class="mut" style="margin-top:-6px">How much would you like to save each month? Onyx looks at your subscriptions, bills and purchases and shows where to cut.</p><div class="row" style="margin-bottom:12px"><input id="tgt" inputmode="decimal" style="width:130px" placeholder="€ per month" value="' + (T || '') + '"><button class="btn p" id="plan">Find savings</button>' + [50, 100, 200].map(function (v) { return '<button class="btn s" data-t="' + v + '">' + money(v) + '</button>'; }).join('') + '</div><div id="planbox"></div></div>';
     view.innerHTML = h;
     function drawPlan() {
       var T2 = +db.settings.saveTarget || 0, box = $('#planbox'); if (!T2) { box.innerHTML = ''; return; }
@@ -409,7 +409,7 @@
     var p = $('#paid'), u = $('#unpaid');
     if (p) p.onclick = function () { set(function () { inv.status = 'paid'; inv.paidOn = today(); }); toast('Marked as paid'); };
     if (u) u.onclick = function () { set(function () { inv.status = 'sent'; delete inv.paidOn; }); };
-    $('#print').onclick = function () { document.title = inv.number; window.print(); document.title = 'Ledgerly — invoices & expenses'; };
+    $('#print').onclick = function () { document.title = inv.number; window.print(); document.title = 'Onyx — invoices & expenses'; };
     $('#dup').onclick = function () { var n = JSON.parse(JSON.stringify(inv)); n.id = uid(); n.number = nextNumber(); n.status = 'draft'; n.issue = today(); n.due = addDays(today(), +s.terms || 30); delete n.paidOn; db.invoices.push(n); save(); location.hash = '#/edit/' + n.id; };
     $('#del').onclick = function () { ask('<h2>Delete ' + esc(inv.number) + '?</h2><p class="mut">This cannot be undone.</p>', function () { db.invoices = db.invoices.filter(function (i) { return i.id !== inv.id; }); save(); location.hash = '#/invoices'; }, 'Delete'); };
   }
@@ -517,7 +517,7 @@
   function settings() {
     var s = db.settings;
     view.innerHTML = '<div class="top"><h1>Settings</h1><button class="btn p" id="save">Save</button></div>' + '<div id="family" style="scroll-margin-top:12px">' + familyHtml() + '</div>' + aiSettingsHtml() +
-      '<div class="card" style="margin-top:14px"><h2>Your business</h2><div class="f">' + '<div class="w"><label>What do you use Ledgerly for?</label><select name="mode"><option value="both" ' + ((s.mode || 'both') === 'both' ? 'selected' : '') + '>Home and business</option><option value="home" ' + (s.mode === 'home' ? 'selected' : '') + '>Home & family only</option><option value="work" ' + (s.mode === 'work' ? 'selected' : '') + '>My business only</option></select></div>' + field('Your name / business name', 'name', s.name) + field('Tax ID', 'taxId', s.taxId) + field('Email', 'email', s.email, 'email') + field('IBAN', 'iban', s.iban) + '<div class="w"><label>Address</label><textarea name="address" rows="3">' + esc(s.address) + '</textarea></div></div></div>' +
+      '<div class="card" style="margin-top:14px"><h2>Your business</h2><div class="f">' + '<div class="w"><label>What do you use Onyx for?</label><select name="mode"><option value="both" ' + ((s.mode || 'both') === 'both' ? 'selected' : '') + '>Home and business</option><option value="home" ' + (s.mode === 'home' ? 'selected' : '') + '>Home & family only</option><option value="work" ' + (s.mode === 'work' ? 'selected' : '') + '>My business only</option></select></div>' + field('Your name / business name', 'name', s.name) + field('Tax ID', 'taxId', s.taxId) + field('Email', 'email', s.email, 'email') + field('IBAN', 'iban', s.iban) + '<div class="w"><label>Address</label><textarea name="address" rows="3">' + esc(s.address) + '</textarea></div></div></div>' +
       '<div class="card" style="margin-top:14px"><h2>Invoice defaults</h2><div class="f">' + field('Currency (ISO code)', 'currency', s.currency, 'text', 'maxlength="3"') + field('Default VAT %', 'vat', s.vat, 'text', 'inputmode="decimal"') + field('People sharing the household bills', 'people', s.people, 'number', 'min="1"') + field('Number prefix', 'prefix', s.prefix) + field('Payment terms (days)', 'terms', s.terms, 'number') +
       '<div class="w"><label>Default invoice footer</label><textarea name="footer" rows="2">' + esc(s.footer) + '</textarea></div></div></div>' +
       '<div class="card" style="margin-top:14px"><h2>Backup & data</h2><p class="mut">Everything is stored in this browser only. Export a backup regularly, and use it to move to another device.</p><div class="row"><button class="btn" id="bk">Export backup (.json)</button><label class="btn" style="margin:0">Import backup<input type="file" id="im" accept="application/json" hidden></label><button class="btn" id="demo">Load demo data</button><button class="btn d" id="wipe">Erase everything</button></div></div>' + lookHtml() + extraSettingsHtml();
@@ -532,7 +532,7 @@
       var f = e.target.files[0]; if (!f) return; var r = new FileReader();
       r.onload = function () {
         try { var d = JSON.parse(r.result); if (!d || !Array.isArray(d.invoices) || !Array.isArray(d.clients)) throw 0; ask('<h2>Replace current data?</h2><p class="mut">This backup has ' + d.invoices.length + ' invoices and ' + d.clients.length + ' clients. Your current data will be overwritten.</p>', function () { db = d; load2(); save(); route(); toast('Backup imported'); }, 'Replace'); }
-        catch (x) { toast('That file is not a Ledgerly backup'); }
+        catch (x) { toast('That file is not a Onyx backup'); }
       }; r.readAsText(f);
     };
     $('#demo').onclick = function () { ask('<h2>Load demo data?</h2><p class="mut">This replaces your current data with a fictional sample.</p>', function () { demo(); save(); location.hash = '#/'; route(); }, 'Load demo'); };
@@ -924,6 +924,7 @@
 
   /* ---------- themes: gallery, custom colours, light/dark, little decorations ---------- */
   var THEMES = [
+    { id: 'onyx', n: 'Onyx', e: '🖤', dark: true, l: { bg: '#0a0a0a', card: '#131313', text: '#ece6da', acc: '#c9a96a', h1: '#0d0d0d', h2: '#2b2b2b' } },
     { id: 'caramel', n: 'Caramel', e: '🍯', l: { bg: '#f7f0e6', card: '#fffaf4', text: '#3a2a1d', acc: '#a65f1e', h1: '#4a2f1c', h2: '#9c5f2a' }, d: { bg: '#1d1510', card: '#271d16', text: '#f3e8da', acc: '#e3a566', h1: '#2e1d11', h2: '#7a4a22' } },
     { id: 'forest', n: 'Forest', e: '🌲', l: { bg: '#f3f5f1', card: '#ffffff', text: '#15201b', acc: '#0f6b55', h1: '#0b3b31', h2: '#136b56' }, d: { bg: '#0e1411', card: '#16201b', text: '#e8efe9', acc: '#4fd1a5', h1: '#0a2a23', h2: '#14594a' } },
     { id: 'christmas', n: 'Christmas', e: '🎄', deco: ['❄️', '❄️', '✨', '🎄'], mode: 'fall', l: { bg: '#fbf4ee', card: '#fffdfb', text: '#2f1a1a', acc: '#b3202a', h1: '#5c0f16', h2: '#1f6b3a' }, d: { bg: '#15100f', card: '#211a19', text: '#f6ebe6', acc: '#ff6b73', h1: '#3b0a10', h2: '#124a2a' } },
@@ -961,14 +962,14 @@
     return o;
   }
   function deriveDark(l) { return { bg: mixc('#101010', l.acc, .1), card: mixc('#171717', l.acc, .14), text: '#f2eadf', acc: mixc(l.acc, '#ffffff', .4), h1: mixc(l.h1, '#000000', .35), h2: mixc(l.h2, '#000000', .25) }; }
-  var GROUPS = [['Everyday', ['caramel', 'forest', 'ocean', 'lavender', 'matcha', 'coffee', 'azulejo', 'sky']], ['Anime-inspired', ['neotokyo', 'kawaii', 'shonen', 'spirit', 'ramen', 'retro']], ['Seasons & occasions', ['christmas', 'halloween', 'sakura', 'valentine', 'autumn', 'summer', 'newyear', 'portugal']], ['Fun & night', ['toys', 'midnight', 'space']]];
+  var GROUPS = [['Premium', ['onyx']], ['Everyday', ['caramel', 'forest', 'ocean', 'lavender', 'matcha', 'coffee', 'azulejo', 'sky']], ['Anime-inspired', ['neotokyo', 'kawaii', 'shonen', 'spirit', 'ramen', 'retro']], ['Seasons & occasions', ['christmas', 'halloween', 'sakura', 'valentine', 'autumn', 'summer', 'newyear', 'portugal']], ['Fun & night', ['toys', 'midnight', 'space']]];
   function customTheme() {
     var c = Object.assign({ acc: '#a65f1e', bg: '#f7f0e6', h1: '#4a2f1c', h2: '#9c5f2a' }, db.settings.custom || {});
     var l = { bg: c.bg, card: mixc(c.bg, '#ffffff', .7), text: mixc('#1c1510', c.acc, .12), acc: c.acc, h1: c.h1, h2: c.h2 };
     var d = { bg: mixc('#101010', c.acc, .1), card: mixc('#171717', c.acc, .14), text: '#f2eadf', acc: mixc(c.acc, '#ffffff', .4), h1: mixc(c.h1, '#000000', .35), h2: mixc(c.h2, '#000000', .25) };
     return { id: 'custom', n: 'Custom', e: '🎨', l: l, d: d };
   }
-  function curTheme() { var id = db.settings.theme || 'caramel'; if (id === 'custom') return customTheme(); return THEMES.filter(function (t) { return t.id === id; })[0] || THEMES[0]; }
+  function curTheme() { var id = db.settings.theme || 'onyx'; if (id === 'custom') return customTheme(); return THEMES.filter(function (t) { return t.id === id; })[0] || THEMES[0]; }
   function applyTheme() {
     var T = curTheme(), sch = db.settings.scheme || 'auto'; if (T.dark) sch = 'dark'; if (!T.d) T.d = deriveDark(T.l);
     var css = function (o) { return Object.keys(o).map(function (k) { return k + ':' + o[k]; }).join(';'); }, L = css(buildVars(T.l, false)), D = css(buildVars(T.d, true)), out;
@@ -986,7 +987,7 @@
     document.body.appendChild(box);
   }
   function themePickerHtml() {
-    var cur = db.settings.theme || 'caramel', c = Object.assign({ acc: '#a65f1e', bg: '#f7f0e6', h1: '#4a2f1c', h2: '#9c5f2a' }, db.settings.custom || {}), all = THEMES.concat([customTheme()]);
+    var cur = db.settings.theme || 'onyx', c = Object.assign({ acc: '#a65f1e', bg: '#f7f0e6', h1: '#4a2f1c', h2: '#9c5f2a' }, db.settings.custom || {}), all = THEMES.concat([customTheme()]);
     var byId = {}; all.forEach(function (t) { byId[t.id] = t; }); return GROUPS.map(function (g) { return '<p class="tg">' + g[0] + '</p><div class="tiles">' + g[1].map(function (id) { return byId[id]; }).filter(Boolean).map(function (t) { return '<button type="button" class="tile' + (cur === t.id ? ' on' : '') + '" data-th="' + t.id + '"><span class="sw" style="background:linear-gradient(135deg,' + t.l.h1 + ',' + t.l.h2 + ')"><i style="background:' + t.l.acc + '"></i><i style="background:' + t.l.bg + '"></i></span><b>' + t.e + ' ' + t.n + '</b></button>'; }).join('') + '</div>'; }).join('') + '<p class="tg">Your own</p><div class="tiles">' + [byId.custom].map(function (t) { return '<button type="button" class="tile' + (cur === t.id ? ' on' : '') + '" data-th="' + t.id + '"><span class="sw" style="background:linear-gradient(135deg,' + t.l.h1 + ',' + t.l.h2 + ')"><i style="background:' + t.l.acc + '"></i><i style="background:' + t.l.bg + '"></i></span><b>' + t.e + ' ' + t.n + '</b></button>'; }).join('') + '</div>'
       +
       (cur === 'custom' ? '<div class="f" style="margin-top:12px"><div><label>Main colour</label><input type="color" data-cc="acc" value="' + c.acc + '"></div><div><label>Background</label><input type="color" data-cc="bg" value="' + c.bg + '"></div><div><label>Header colour 1</label><input type="color" data-cc="h1" value="' + c.h1 + '"></div><div><label>Header colour 2</label><input type="color" data-cc="h2" value="' + c.h2 + '"></div></div>' : '') +
@@ -1004,7 +1005,7 @@
   }
 
   function lookHtml() {
-    var th = db.settings.theme || 'caramel', mine = db.settings.cats || [];
+    var th = db.settings.theme || 'onyx', mine = db.settings.cats || [];
     return '<div class="card" style="margin-top:14px"><h2>Look & categories</h2><div id="thpick">' + themePickerHtml() + '</div>' +
       '<p style="margin:16px 0 6px"><b>Your categories</b></p><p class="mut" style="margin:0 0 8px;font-size:13px">The built-in categories stay. Add your own for purchases and expenses — they also appear when you add a purchase.</p><div class="row" id="mycats">' + (mine.length ? mine.map(function (c, i) { return '<span class="tag">' + esc(c) + ' <a href="#" data-rc="' + i + '" title="Remove" style="text-decoration:none">✕</a></span>'; }).join('') : '<span class="mut">None yet</span>') + '</div>' +
       '<div class="row" style="margin-top:10px"><input id="ncat" placeholder="New category, e.g. Pets" maxlength="28" style="max-width:240px"><button class="btn" id="acat">Add category</button></div></div>';
@@ -1216,7 +1217,7 @@
 
   /* ---------- family space: optional end-to-end encrypted sync through YOUR Firebase project ---------- */
   var SYNCKEY = 'ledgerly.sync', METAKEY = 'ledgerly.syncmeta';
-  // Ledgerly's own Firebase project (Google sign-in + encrypted storage). Data is encrypted on the device before upload.
+  // Onyx's own Firebase project (Google sign-in + encrypted storage). Data is encrypted on the device before upload.
   var BUILTIN = { apiKey: 'AIzaSyDdev3wpZAoyiZ8HvEje5hxcuSyUR_FyRw', projectId: 'ledgerly-cb5ce', url: 'https://ledgerly-cb5ce-default-rtdb.europe-west1.firebasedatabase.app' };
   var SHARE_ALL = { bills: 'Utilities', subs: 'Subscriptions', loans: 'Loans', accounts: 'Accounts', goals: 'Goals', items: 'Warranties', deadlines: 'Deadlines', groups: 'Split groups', income: 'Income', expenses: 'Expenses', invoices: 'Invoices', clients: 'Clients' };
   var SHARE_DEFAULT = ['bills', 'subs', 'loans', 'accounts', 'goals', 'items', 'deadlines', 'groups'];

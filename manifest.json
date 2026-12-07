@@ -1,11 +1,11 @@
 {
-  "name": "Ledgerly — bills, receipts & money",
-  "short_name": "Ledgerly",
+  "name": "Onyx — o teu dinheiro, em privado",
+  "short_name": "Onyx",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f6f7f9",
-  "theme_color": "#a65f1e",
+  "background_color": "#0A0A0A",
+  "theme_color": "#0A0A0A",
   "icons": [
     {
       "src": "icon-192.png",

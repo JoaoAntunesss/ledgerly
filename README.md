@@ -1,4 +1,4 @@
-# Ledgerly
+# Onyx
 
 **Local-first money manager for your household and your small business** — invoices, bills, subscriptions, loans, savings goals and shared expenses, all in the browser. No account needed, no tracking, no server. Optional end-to-end encrypted family sync through *your own* Firebase project.
 
@@ -15,7 +15,7 @@
 ## Features
 
 **My bills — any invoice or receipt (opens first)**
-- Photo or PDF of **any** invoice or receipt (several at once, or sent with Android *Share → Ledgerly*). The Portuguese tax **QR code** is read on the device (issuer and buyer NIF, type, date, nº, ATCUD, VAT, total); the Groq AI reads the rest (kind of bill, kWh, policy nº, Multibanco reference, due date, products with warranty). You confirm before saving; duplicates are flagged.
+- Photo or PDF of **any** invoice or receipt (several at once, or sent with Android *Share → Onyx*). The Portuguese tax **QR code** is read on the device (issuer and buyer NIF, type, date, nº, ATCUD, VAT, total); the Groq AI reads the rest (kind of bill, kWh, policy nº, Multibanco reference, due date, products with warranty). You confirm before saving; duplicates are flagged.
 - Unpaid ones wait in **To pay** with days left / overdue, MB reference to copy, **✓ I paid it** and **partial payments**. Direct debits pay themselves on the due date. A warning appears when a monthly bill has not arrived.
 - **Rules per company**: type, IRS sector and direct debit are remembered for the next invoices.
 - **Month**: calendar of what is due and paid, the next 30 days (bills, subscriptions, loans, income) with the expected balance, and **Ask the AI** about your money (only totals are sent).
@@ -70,7 +70,7 @@ MIT
 Twenty-five ready-made looks in four groups — everyday (Caramel, Forest, Ocean…), anime-inspired (Neon Tokyo, Kawaii, Shōnen sunset, Spirit forest, Ramen night, Retro arcade), seasons & occasions (Christmas, Halloween, Sakura, Valentine, Autumn, Summer, New Year, Portugal) and fun & night (Cartoon, Midnight, Space) — or pick your own colours, light/dark mode and optional little decorations (snow, petals, bubbles, friendly animals).
 
 ## Spending & saving
-See every month by category (bills, subscriptions, loans, purchases), compare with the previous month, add purchases in seconds (the category is remembered per shop) and tell Ledgerly how much you want to save — it suggests where to cut.
+See every month by category (bills, subscriptions, loans, purchases), compare with the previous month, add purchases in seconds (the category is remembered per shop) and tell Onyx how much you want to save — it suggests where to cut.
 
 ## On your phone & with Google
 Installable on Android and iPhone, sign in with Google to keep phone and computer in sync (end-to-end encrypted). See [docs/MOBILE.md](docs/MOBILE.md).

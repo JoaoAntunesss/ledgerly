@@ -167,7 +167,7 @@ html[data-style=chunky] .tile.on{box-shadow:3px 4px 0 var(--acc)}
 /* My bills: invoices and receipts read by AI */
 .docadd{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:linear-gradient(135deg,var(--acc2),var(--card));border-color:var(--acc)}
 .doclist{display:flex;flex-direction:column;gap:10px}
-.card.doc{display:flex;gap:14px;padding:14px 16px}
+.card.doc{display:flex;gap:14px;padding:14px 16px;color:var(--text);background:var(--card)}
 .card.doc.is-late{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad) inset}
 .card.doc.is-paid{opacity:.78}
 .dico{font-size:26px;width:46px;height:46px;flex:none;border-radius:12px;background:var(--bg);display:flex;align-items:center;justify-content:center}
@@ -244,3 +244,32 @@ h1,h2{text-wrap:balance}.kpi b,.big,td.r b{font-variant-numeric:tabular-nums}
 .budt input.bin{width:96px;text-align:right;padding:6px 8px}.bbar{height:6px;border-radius:6px;background:var(--bg);overflow:hidden;margin-top:6px;max-width:260px}.bbar i{display:block;height:100%;border-radius:6px}
 @media (max-width:640px){.budt th:nth-child(3),.budt td:nth-child(3){display:none}.budt input.bin{width:76px}}
 .bkpi{grid-template-columns:repeat(4,1fr)}@media (max-width:640px){.bkpi{grid-template-columns:1fr 1fr}}
+
+/* ===== Onyx: premium black-card look (default theme) ===== */
+html[data-theme=onyx],html:not([data-t]){--bg:#0a0a0a;--card:#131313;--line:#232323;--text:#ece6da;--mut:#8f887b;--acc:#c9a96a;--acc2:#1f1a12;--onacc:#16110a;--gold:linear-gradient(135deg,#e9d3a1 0%,#c9a96a 38%,#8f7140 70%,#d9bf86 100%);color-scheme:dark}
+html[data-theme=onyx] body{background:radial-gradient(1200px 600px at 80% -10%,#1a1712 0%,transparent 60%),#0a0a0a;letter-spacing:.005em}
+html[data-theme=onyx] #nav{background:#0d0d0d;border-right-color:#1c1c1c}
+html[data-theme=onyx] .logo{font:600 18px/1 var(--fd);letter-spacing:.42em;margin:4px 12px 22px;background:var(--gold);-webkit-background-clip:text;background-clip:text;color:transparent}
+html[data-theme=onyx] #nav a.on,html[data-theme=onyx] #tabbar a.on{background:rgba(201,169,106,.09);color:#e4cf9f}
+html[data-theme=onyx] .card{background:linear-gradient(180deg,#161616,#111);border-color:#222;border-radius:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
+html[data-theme=onyx] h1{font-weight:600;letter-spacing:-.01em}
+html[data-theme=onyx] .kpi small,html[data-theme=onyx] .hero small{text-transform:none;letter-spacing:.04em}
+html[data-theme=onyx] .kpi b{font-weight:600;color:#f3eee3}
+html[data-theme=onyx] .btn{background:#151515;border-color:#2a2a2a;color:var(--text)}
+html[data-theme=onyx] .btn:hover{border-color:#c9a96a}
+html[data-theme=onyx] .btn.p{background:var(--gold);border:0;color:#16110a;font-weight:700;box-shadow:0 6px 22px rgba(201,169,106,.18)}
+html[data-theme=onyx] #fab,html[data-theme=onyx] #tabbar .plus{background:var(--gold);color:#16110a;box-shadow:0 10px 30px rgba(201,169,106,.28)}
+html[data-theme=onyx] #tabbar{background:rgba(12,12,12,.92);backdrop-filter:blur(14px);border-top-color:#1f1f1f}
+html[data-theme=onyx] input,html[data-theme=onyx] select,html[data-theme=onyx] textarea{background:#0e0e0e;border-color:#2a2a2a;color:var(--text)}
+html[data-theme=onyx] dialog{background:#121212;border:1px solid #262626;color:var(--text)}
+/* the summary card becomes a black metal card */
+html[data-theme=onyx] .hero{position:relative;overflow:hidden;border-radius:22px;border:1px solid rgba(201,169,106,.32);color:#f3eee3;padding:26px 28px 54px;min-height:210px;
+  background:radial-gradient(140% 120% at 0% 0%,rgba(255,255,255,.07),transparent 45%),linear-gradient(115deg,transparent 30%,rgba(255,255,255,.05) 46%,transparent 62%),repeating-linear-gradient(90deg,rgba(255,255,255,.012) 0 1px,transparent 1px 3px),linear-gradient(160deg,#1d1d1d,#0b0b0b 55%,#151515);
+  box-shadow:0 30px 60px -30px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.08)}
+html[data-theme=onyx] .hero::before{content:"";position:absolute;right:28px;top:26px;width:46px;height:36px;border-radius:7px;background:linear-gradient(90deg,transparent 30%,rgba(0,0,0,.22) 31% 33%,transparent 34% 66%,rgba(0,0,0,.22) 67% 69%,transparent 70%),linear-gradient(0deg,transparent 45%,rgba(0,0,0,.22) 46% 54%,transparent 55%),var(--gold);opacity:.92}
+html[data-theme=onyx] .hero::after{content:"ONYX";position:absolute;right:28px;bottom:22px;font:600 13px/1 var(--fd);letter-spacing:.45em;background:var(--gold);-webkit-background-clip:text;background-clip:text;color:transparent}
+html[data-theme=onyx] .hero .big{color:#f6f1e6;font-weight:600;text-shadow:0 1px 0 rgba(0,0,0,.6)}
+html[data-theme=onyx] .hero .mut,html[data-theme=onyx] .hero small{color:#a39b8c}
+html[data-theme=onyx] .hero .perday{background:rgba(201,169,106,.12);color:#e9d6a8}
+html[data-theme=onyx] .tag{background:#1c1c1c}
+html[data-theme=onyx][data-t]{--c1:#c9a96a;--c2:#e6e0d3;--c3:#8a7350;--c4:#6f7d74;--ok:#9fcf9a;--okb:#16231a}

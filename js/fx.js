@@ -1,4 +1,4 @@
-/* Ledgerly — motion layer: count-up numbers, soft page transitions and a small three.js scene behind the hero.
+/* Onyx — motion layer: count-up numbers, soft page transitions and a small three.js scene behind the hero.
    Everything here is decoration; it switches itself off for prefers-reduced-motion, missing WebGL or Save-Data. */
 (function () {
   'use strict';
@@ -62,7 +62,7 @@
     stop(); if (lite) return;
     var view = document.getElementById('view');
     view.querySelectorAll('.hero .big, .kpi b').forEach(countUp);
-    if (!webgl()) return;
+    if (!webgl() || document.documentElement.dataset.theme === 'onyx') return;
     var host = view.querySelector('.hero'), big = false;
     if (!host) { host = view.querySelector('.welcome'); big = true; if (host && !host.querySelector('.coinhost')) { var ch = document.createElement('div'); ch.className = 'coinhost'; host.insertBefore(ch, host.firstChild); host = ch; } else host = null; }
     if (!host) return;

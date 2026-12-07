@@ -29,12 +29,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk Ledgerly.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk Onyx.apk
           if gh release view latest >/dev/null 2>&1; then
-            gh release upload latest Ledgerly.apk --clobber
-            gh release edit latest --title "Ledgerly build ${{ github.run_number }}"
+            gh release upload latest Onyx.apk --clobber
+            gh release edit latest --title "Onyx build ${{ github.run_number }}"
           else
-            gh release create latest Ledgerly.apk --title "Ledgerly build ${{ github.run_number }}" --notes "Android app. Install the APK (allow installs from this source). New versions install over the previous one."
+            gh release create latest Onyx.apk --title "Onyx build ${{ github.run_number }}" --notes "Android app. Install the APK (allow installs from this source). New versions install over the previous one."
           fi
       - uses: actions/upload-artifact@v4
-        with: { name: Ledgerly-apk, path: Ledgerly.apk }
+        with: { name: Onyx-apk, path: Onyx.apk }

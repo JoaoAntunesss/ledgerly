@@ -1,6 +1,6 @@
-# Ledgerly on your phone
+# Onyx on your phone
 
-Ledgerly is a Progressive Web App: no store needed.
+Onyx is a Progressive Web App: no store needed.
 
 ## Install (2 taps)
 - **Android / Chrome:** open the hosted address → menu ⋮ → *Install app* (or the **📲 Install app** button in *More*).

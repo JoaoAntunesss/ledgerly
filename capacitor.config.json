@@ -1,6 +1,6 @@
 {
   "appId": "pt.awdigital.ledgerly",
-  "appName": "Ledgerly",
+  "appName": "Onyx",
   "webDir": "www",
   "server": { "androidScheme": "https" },
   "android": { "webContentsDebuggingEnabled": false }
