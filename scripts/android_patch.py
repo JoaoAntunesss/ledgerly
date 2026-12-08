@@ -45,4 +45,146 @@ v = 'android/variables.gradle'; t = open(v, encoding='utf-8').read()
 if 'rgcfaIncludeGoogle' not in t:
     assert 'ext {' in t, 'variables.gradle changed'
     t = t.replace('ext {', 'ext {\n    rgcfaIncludeGoogle = true', 1); open(v, 'w', encoding='utf-8').write(t)
+
+# Updates inside the app: download with a progress bar and open the Android installer (no browser, no GitHub page)
+if 'REQUEST_INSTALL_PACKAGES' not in s:
+    s = s.replace('<application', '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n    <application', 1)
+    open(m, 'w', encoding='utf-8').write(s)
+jd = 'android/app/src/main/java/pt/awdigital/ledgerly/'
+os.makedirs(jd, exist_ok=True)
+open(jd + 'MainActivity.java', 'w', encoding='utf-8').write("""package pt.awdigital.ledgerly;
+
+import android.os.Bundle;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(AppUpdatePlugin.class);
+        super.onCreate(savedInstanceState);
+    }
+}
+""")
+open(jd + 'AppUpdatePlugin.java', 'w', encoding='utf-8').write(r"""package pt.awdigital.ledgerly;
+
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
+import androidx.core.content.FileProvider;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
+@CapacitorPlugin(name = "AppUpdate")
+public class AppUpdatePlugin extends Plugin {
+    private volatile boolean cancelled;
+    private volatile boolean running;
+
+    private File apk() { return new File(getContext().getCacheDir(), "update/Onyx-update.apk"); }
+
+    @PluginMethod
+    public void download(PluginCall call) {
+        final String url = call.getString("url");
+        if (url == null || !url.startsWith("https://")) { call.reject("bad url"); return; }
+        if (running) { call.reject("busy"); return; }
+        running = true; cancelled = false;
+        call.setKeepAlive(true);
+        new Thread(() -> {
+            HttpURLConnection c = null;
+            File out = apk(), tmp = new File(out.getPath() + ".part");
+            try {
+                out.getParentFile().mkdirs();
+                String u = url;
+                for (int hop = 0; hop < 6; hop++) { // GitHub sends the file from another host: follow the redirects
+                    c = (HttpURLConnection) new URL(u).openConnection();
+                    c.setInstanceFollowRedirects(false);
+                    c.setConnectTimeout(20000); c.setReadTimeout(30000);
+                    c.setRequestProperty("User-Agent", "Onyx-App");
+                    int code = c.getResponseCode();
+                    if (code >= 300 && code < 400 && c.getHeaderField("Location") != null) { u = new URL(new URL(u), c.getHeaderField("Location")).toString(); c.disconnect(); continue; }
+                    if (code != 200) throw new Exception("HTTP " + code);
+                    break;
+                }
+                long total = c.getContentLengthLong(), done = 0, last = 0;
+                try (InputStream in = c.getInputStream(); FileOutputStream fo = new FileOutputStream(tmp)) {
+                    byte[] b = new byte[65536]; int n;
+                    while ((n = in.read(b)) > 0) {
+                        if (cancelled) throw new Exception("cancelled");
+                        fo.write(b, 0, n); done += n;
+                        long now = System.currentTimeMillis();
+                        if (now - last > 150) { last = now; emit(done, total); }
+                    }
+                }
+                if (total > 0 && done != total) throw new Exception("incomplete");
+                if (out.exists()) out.delete();
+                if (!tmp.renameTo(out)) throw new Exception("rename");
+                emit(done, total);
+                JSObject o = new JSObject(); o.put("bytes", done); call.resolve(o);
+            } catch (Exception e) {
+                tmp.delete();
+                call.reject(cancelled ? "cancelled" : String.valueOf(e.getMessage()));
+            } finally {
+                if (c != null) c.disconnect();
+                running = false;
+                getBridge().releaseCall(call);
+            }
+        }).start();
+    }
+
+    private void emit(long done, long total) {
+        JSObject o = new JSObject();
+        o.put("done", done); o.put("total", total);
+        notifyListeners("progress", o);
+    }
+
+    @PluginMethod
+    public void cancel(PluginCall call) { cancelled = true; call.resolve(); }
+
+    // Android 8+: is this app allowed to install apps? (Settings > Apps > Onyx > Install unknown apps)
+    @PluginMethod
+    public void canInstall(PluginCall call) {
+        JSObject o = new JSObject();
+        o.put("ok", Build.VERSION.SDK_INT < 26 || getContext().getPackageManager().canRequestPackageInstalls());
+        call.resolve(o);
+    }
+
+    @PluginMethod
+    public void openInstallSettings(PluginCall call) {
+        try {
+            Intent i = Build.VERSION.SDK_INT >= 26
+                ? new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getContext().getPackageName()))
+                : new Intent(Settings.ACTION_SECURITY_SETTINGS);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getActivity().startActivity(i);
+            call.resolve();
+        } catch (Exception e) { call.reject("settings", e); }
+    }
+
+    // Opens the system installer for the downloaded APK (it installs over this version; data stays)
+    @PluginMethod
+    public void install(PluginCall call) {
+        File f = apk();
+        if (!f.exists() || f.length() == 0) { call.reject("no file"); return; }
+        try {
+            Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(uri, "application/vnd.android.package-archive");
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            getActivity().startActivity(i);
+            call.resolve();
+        } catch (Exception e) { call.reject("install", e); }
+    }
+}
+""")
+fp = 'android/app/src/main/res/xml/file_paths.xml'
+if os.path.exists(fp) and 'cache-path' not in open(fp, encoding='utf-8').read():
+    t = open(fp, encoding='utf-8').read().replace('</paths>', '    <cache-path name="cache" path="." />\n</paths>'); open(fp, 'w', encoding='utf-8').write(t)
 print('android patched, build', run)

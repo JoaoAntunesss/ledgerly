@@ -87,11 +87,31 @@
         bar = document.createElement('div'); bar.id = 'updbar'; bar.className = 'updbar';
         bar.innerHTML = '<span><b>New version of Onyx</b> <span class="mut">available</span></span><button class="btn s p" id="updgo">Update</button><button class="btn s" id="updx" aria-label="Later">✕</button>';
         document.body.appendChild(bar);
-        $('#updgo').onclick = function () { toast('Downloading — open the file and tap Install'); openUrl(UPD.url); };
+        $('#updgo').onclick = function () { updInstall(bar); };
         $('#updx').onclick = function () { bar.remove(); };
       } else if (manual) toast('You have the latest version');
       return n;
     }).catch(function () { if (manual) toast('Could not check for updates'); return 0; });
+  }
+  /* Atualizar dentro da app: descarrega com barra de progresso e abre o instalador do Android por cima (sem browser nem GitHub). */
+  function updInstall(bar) {
+    var mb = function (x) { return (x / 1048576).toFixed(1).replace('.', ','); };
+    var hasPl = window.Capacitor && window.Capacitor.PluginHeaders && window.Capacitor.PluginHeaders.some(function (h) { return h.name === 'AppUpdate'; });
+    if (!hasPl) { toast('Downloading — open the file and tap Install'); openUrl(UPD.url); return; }
+    bar.innerHTML = '<div class="updp"><b>' + T2('Updating Onyx', 'A atualizar o Onyx') + '</b><div class="upbar"><i style="width:0%"></i></div><small class="mut" id="updtxt">' + T2('Starting the download…', 'A iniciar a transferência…') + '</small></div>';
+    var fill = bar.querySelector('.upbar i'), txt = bar.querySelector('#updtxt');
+    try { window.Capacitor.nativeCallback('AppUpdate', 'addListener', { eventName: 'progress' }, function (d) { if (!d || !fill.isConnected) return; var p = d.total > 0 ? Math.min(100, Math.round(d.done / d.total * 100)) : 0; fill.style.width = p + '%'; txt.textContent = d.total > 0 ? p + '% · ' + mb(d.done) + ' / ' + mb(d.total) + ' MB' : mb(d.done) + ' MB'; }); } catch (e) { }
+    var install = function () {
+      return nat('AppUpdate', 'canInstall').then(function (r) {
+        if (r && r.ok) return nat('AppUpdate', 'install').then(function () { bar.remove(); });
+        txt.textContent = T2('Allow Onyx to install updates, then come back to the app.', 'Autoriza o Onyx a instalar atualizações e volta à app.');
+        var back = function () { if (document.hidden) return; document.removeEventListener('visibilitychange', back); install(); };
+        document.addEventListener('visibilitychange', back);
+        return nat('AppUpdate', 'openInstallSettings');
+      });
+    };
+    nat('AppUpdate', 'download', { url: UPD.url }).then(function () { fill.style.width = '100%'; txt.textContent = T2('Opening the installer…', 'A abrir o instalador…'); return install(); })
+      .catch(function (e) { bar.innerHTML = '<span>' + T2('The download failed', 'A transferência falhou') + '</span><button class="btn s p" id="updgo">' + T2('Try again', 'Tentar de novo') + '</button><button class="btn s" id="updx" aria-label="Later">✕</button>'; $('#updgo').onclick = function () { updInstall(bar); }; $('#updx').onclick = function () { bar.remove(); }; });
   }
   if (APK) { setTimeout(checkUpdate, 4000); document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - (checkUpdate.t || 0) > 6 * 36e5) { checkUpdate.t = Date.now(); checkUpdate(); } }); }
   function download(blob, name) { if (APK) { shareFile(blob, name); return; } var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 3000); }
