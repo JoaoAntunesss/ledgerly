@@ -109,7 +109,7 @@
   function field(label, name, v, type, extra) { return '<div><label>' + label + '</label><input name="' + name + '" type="' + (type || 'text') + '" value="' + esc(v) + '" ' + (extra || '') + '></div>'; }
 
   /* ---------- views ---------- */
-  var routes = { year: yearPage, budget: budgetPage, docs: docsPage, month: monthPage, irs: irsPage, warranties: warrantiesPage, dashboard: dashboard, spending: spending, invoices: invoices, invoice: invoiceDoc, edit: invoiceEdit, clients: clients, expenses: expenses, bills: bills, subs: subs, income: incomePage, loans: loansPage, wealth: wealth, reminders: reminders, split: split, vat: vatReport, settings: settings };
+  var routes = { convite: convitePage, year: yearPage, budget: budgetPage, docs: docsPage, month: monthPage, irs: irsPage, warranties: warrantiesPage, dashboard: dashboard, spending: spending, invoices: invoices, invoice: invoiceDoc, edit: invoiceEdit, clients: clients, expenses: expenses, bills: bills, subs: subs, income: incomePage, loans: loansPage, wealth: wealth, reminders: reminders, split: split, vat: vatReport, settings: settings };
   function route() {
     var h = location.hash.replace(/^#\/?/, '').split('/'), name = h[0] || 'dashboard';
     if (!routes[name]) name = 'dashboard';
@@ -208,7 +208,8 @@
   function quickChips() {
     return '<div class="chips"><button class="chip" data-q="purchase">🛒 Purchase</button><button class="chip" data-q="bill">＋ Bill</button><button class="chip" data-q="scan">📷 Receipt</button><button class="chip" data-q="expense">＋ Expense</button><button class="chip" data-q="income">＋ Income</button><button class="chip" data-q="sub">＋ Subscription</button><button class="chip" data-q="invoice">＋ Invoice</button></div>';
   }
-  function dashboard() {
+  function dashboard() { return homeSimple(); }
+  function dashboardOld() {
     var empty = !db.invoices.length && !db.expenses.length && !db.bills.length && !db.subs.length && !db.loans.length && !db.income.length && !db.accounts.length;
     var mode = db.settings.mode || 'both';
     var html = '<div class="top"><div><h1>' + greeting() + (db.settings.name ? ', ' + esc(db.settings.name.split(' ').length <= 2 ? db.settings.name : db.settings.name.split(' ')[0]) : '') + '</h1><div class="mut">' + new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }) + '</div></div></div>';
@@ -235,6 +236,90 @@
     if (mode !== 'home') html += bizHtml();
     view.innerHTML = html; wireWelcome();
     view.querySelectorAll('[data-go]').forEach(function (e) { e.onclick = function () { location.hash = e.dataset.go; }; });
+  }
+  /* ---------- Início simples: património, contas, casa, dia a dia, empréstimos, por pagar ---------- */
+  function T2(en, pt) { return LOCALE ? pt : en; }
+  function convitePage() {
+    var c = syncCfg();
+    if (c && c.mode === 'acct') { location.replace('#/'); acctInvites(true).then(function (l) { if (!l || !l.length) toast(T2('No pending invitation for ' + (c.email || 'this account'), 'Não há convites para ' + (c.email || 'esta conta'))); }); return; }
+    homeSimple();
+    ask('<h2>' + T2('Invitation to a shared account', 'Convite para uma conta partilhada') + '</h2><p>' + T2('Sign in with the Google account that received the invitation. It appears right after.', 'Entra com a conta Google que recebeu o convite. O convite aparece logo a seguir.') + '</p>', function () { location.replace('#/'); acctLogin(); }, T2('Sign in with Google', 'Entrar com o Google'));
+  }
+  function homeSimple() {
+    var name = db.settings.name ? ', ' + esc(db.settings.name.split(' ')[0]) : '';
+    var mk = today().slice(0, 7), sum = function (l, f) { return l.reduce(function (a, x) { return a + (f ? f(x) : num(x.amount)); }, 0); };
+    var acc = { checking: [], savings: [], investment: [] };
+    db.accounts.forEach(function (a) { var k = a.type === 'savings' ? 'savings' : a.type === 'investment' ? 'investment' : 'checking'; acc[k].push(a); });
+    var tOrd = sum(acc.checking, function (a) { return +a.balance || 0; }), tPraz = sum(acc.savings, function (a) { return +a.balance || 0; }), tInv = sum(acc.investment, function (a) { return +a.balance || 0; });
+    var loans = db.loans.map(function (L) { return { L: L, i: loanInfo(L) }; }).filter(function (o) { return !o.i.done; }), tDebt = sum(loans, function (o) { return o.i.bal; });
+    var isHouse = function (L) { return /habita|casa|hipotec|mortgage|home/i.test((L.name || '') + ' ' + (L.kind || '')); };
+    var row = function (l, v, sub, go, cls) { return '<div class="hs-row"' + (go ? ' data-go="' + go + '"' : '') + '><div><b>' + l + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div><span class="' + (cls || '') + '">' + v + '</span></div>'; };
+    var addBtn = function (q, l) { return '<button class="btn s" data-q="' + q + '">' + l + '</button>'; };
+    var sec = function (title, total, body, btn) { return '<section class="card hs"><div class="hs-h"><h2>' + title + '</h2>' + (total != null ? '<b>' + total + '</b>' : '') + '</div>' + body + (btn ? '<div class="hs-f">' + btn + '</div>' : '') + '</section>'; };
+    var emptyLine = function (t) { return '<p class="mut hs-e">' + t + '</p>'; };
+
+    var h = '<div class="top"><div><h1>' + greeting() + name + '</h1><div class="mut">' + new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }) + '</div></div></div>';
+    h += backupBanner();
+    /* 1. património */
+    var nw = tOrd + tPraz + tInv - tDebt;
+    h += '<div class="hero card hs-hero"><small>' + T2('What you own minus what you owe', 'O que tens menos o que deves') + '</small><div class="big ' + (nw < 0 ? 'neg' : '') + '">' + money(nw) + '</div>' +
+      '<div class="hs-4"><div><small>' + T2('Current accounts', 'À ordem') + '</small><b>' + money(tOrd) + '</b></div><div><small>' + T2('Savings / term', 'A prazo / poupança') + '</small><b>' + money(tPraz) + '</b></div><div><small>' + T2('Investments', 'Investimentos') + '</small><b>' + money(tInv) + '</b></div><div><small>' + T2('Loans', 'Empréstimos') + '</small><b>' + (tDebt > 0 ? '−' : '') + money(tDebt) + '</b></div></div></div>';
+    if (!syncCfg() && !db.accounts.length && !db.bills.length && !db.expenses.length) h += '<p class="mut" style="margin:12px 2px">' + T2('Using Onyx on another device, or got an invitation?', 'Já usas o Onyx noutro dispositivo ou recebeste um convite?') + ' <button class="btn s" data-act="glogin">' + T2('Sign in with Google', 'Entrar com o Google') + '</button> <button class="btn s" id="wdemo">' + T2('See with demo data', 'Ver com dados de exemplo') + '</button></p>';
+
+    /* 2. por pagar */
+    var due = allDocs().filter(function (o) { return !isPaid(o.x); }).sort(function (a, b) { return (a.x.due || '9').localeCompare(b.x.due || '9'); });
+    var dueBody = due.length ? due.slice(0, 6).map(function (o) {
+      var x = o.x, D = x.doc || {}, late = x.due && x.due < today();
+      var mb = D.ent && D.ref ? '<div class="mbref"><span>MB</span> <i>' + T2('Entity', 'Entidade') + '</i> <b data-cp="' + esc(D.ent) + '">' + esc(D.ent) + '</b> · <i>' + T2('Ref.', 'Ref.') + '</i> <b data-cp="' + esc(D.ref) + '">' + esc(D.ref) + '</b></div>' : '';
+      return '<div class="hs-due' + (late ? ' late' : '') + '"><div class="hs-row" data-go="#/docs"><div><b>' + esc(docName(o)) + '</b><small>' + (x.due ? (late ? T2('Overdue since ', 'Em atraso desde ') : T2('Pay by ', 'Pagar até ')) + fdate(x.due) : T2('No due date', 'Sem data limite')) + '</small></div><span>' + money(leftToPay(x) || num(x.amount)) + '</span></div>' + mb + '</div>';
+    }).join('') : emptyLine(T2('Nothing to pay right now.', 'Nada por pagar neste momento.'));
+    h += sec(T2('To pay', 'Por pagar'), due.length ? money(sum(due, function (o) { return leftToPay(o.x) || num(o.x.amount); })) : null, dueBody, '<button class="btn s p" data-act="adddoc">' + T2('Add invoice', 'Adicionar fatura') + '</button>');
+
+    /* 3. contas */
+    var accRows = function (l) { return l.map(function (a) { return row(esc(a.name), money(a.balance), esc(AT[a.type] || ''), '#/wealth'); }).join(''); };
+    var accBody = db.accounts.length ? (acc.checking.length ? '<h3>' + T2('Current accounts', 'À ordem') + '</h3>' + accRows(acc.checking) : '') + (acc.savings.length ? '<h3>' + T2('Savings / term deposits', 'A prazo / poupança') + '</h3>' + accRows(acc.savings) : '') + (acc.investment.length ? '<h3>' + T2('Investments', 'Investimentos') + '</h3>' + accRows(acc.investment) : '') : emptyLine(T2('Add your bank accounts, savings and investments with their balance.', 'Junta as tuas contas do banco, poupanças e investimentos com o saldo.'));
+    h += sec(T2('Accounts', 'Contas'), db.accounts.length ? money(tOrd + tPraz + tInv) : null, accBody, addBtn('account', T2('Add account', 'Adicionar conta')));
+
+    /* 4. casa */
+    var home = [], houseLoan = loans.filter(function (o) { return isHouse(o.L); });
+    houseLoan.forEach(function (o) { home.push({ l: T2('Mortgage', 'Crédito habitação'), sub: esc(o.L.lender || o.L.name), v: o.i.pay, go: '#/loans' }); });
+    ['rent', 'electricity', 'water', 'gas', 'internet', 'mobile', 'insurance'].forEach(function (t) {
+      var l = byType(t); if (!l.length) return; var last = l[l.length - 1];
+      var lbl = { rent: T2('Rent / condo', 'Renda / condomínio'), electricity: T2('Electricity', 'Luz'), water: T2('Water', 'Água'), gas: T2('Gas', 'Gás'), internet: T2('Internet / TV', 'Internet / TV'), mobile: T2('Mobile', 'Telemóvel'), insurance: T2('Insurance', 'Seguros') }[t];
+      home.push({ l: lbl, sub: esc(last.provider || '') + ' · ' + T2('last bill ', 'última fatura ') + fdate(last.date), v: last.amount, go: '#/bills', tag: last.paid === false ? '<span class="tag overdue">' + T2('to pay', 'por pagar') + '</span> ' : '' });
+    });
+    var subs = db.subs.filter(function (x) { return x.active !== false; });
+    if (subs.length) home.push({ l: T2('Subscriptions', 'Subscrições'), sub: subs.length + ' ' + T2('active', 'ativas'), v: sum(subs, mineM), go: '#/subs' });
+    h += sec(T2('Home, per month', 'Casa, por mês'), home.length ? money(sum(home, function (r) { return r.v; })) : null,
+      home.length ? home.map(function (r) { return row(r.l, (r.tag || '') + money(r.v), r.sub, r.go); }).join('') : emptyLine(T2('Rent or mortgage, electricity, water, gas, internet.', 'Renda ou crédito habitação, luz, água, gás, internet.')),
+      addBtn('bill', T2('Add bill', 'Adicionar conta da casa')) + (houseLoan.length ? '' : ' ' + addBtn('loan', T2('Add mortgage', 'Adicionar crédito habitação'))));
+
+    /* 5. dia a dia */
+    var GRP = [{ l: T2('Groceries', 'Supermercado'), c: ['Groceries'] }, { l: T2('Restaurants & cafés', 'Restaurantes e cafés'), c: ['Food & drinks'] }, { l: T2('Fuel & car', 'Combustível e carro'), c: ['Fuel', 'Car'] }, { l: T2('Health', 'Saúde'), c: ['Health'] }, { l: T2('Shopping', 'Compras'), c: ['Shopping', 'Gifts', 'Home'] }, { l: T2('Leisure', 'Lazer'), c: ['Entertainment', 'Travel'] }];
+    var mine = db.expenses.filter(function (e) { return (e.date || '').slice(0, 7) === mk; }), used = {};
+    var gl = GRP.map(function (g) { var l = mine.filter(function (e) { return g.c.indexOf(e.cat) > -1; }); l.forEach(function (e) { used[e.id] = 1; }); return { l: g.l, v: sum(l), n: l.length }; });
+    var rest = mine.filter(function (e) { return !used[e.id]; }); gl.push({ l: T2('Other', 'Outros'), v: sum(rest), n: rest.length });
+    gl = gl.filter(function (g) { return g.n; }).sort(function (a, b) { return b.v - a.v; });
+    var gmax = Math.max.apply(null, gl.map(function (g) { return g.v; }).concat([1]));
+    h += sec(T2('Day to day, this month', 'Dia a dia, este mês'), gl.length ? money(sum(gl, function (g) { return g.v; })) : null,
+      gl.length ? gl.map(function (g) { return '<div class="hs-bar" data-go="#/spending"><div><b>' + g.l + '</b><span>' + money(g.v) + '</span></div><i style="width:' + Math.max(3, g.v / gmax * 100) + '%"></i></div>'; }).join('') : emptyLine(T2('Supermarket, restaurants and other purchases appear here.', 'Supermercado, restaurantes e outras compras aparecem aqui.')),
+      addBtn('purchase', T2('Add purchase', 'Adicionar compra')) + ' ' + addBtn('scan', T2('Receipt photo', 'Foto do talão')));
+
+    /* 6. empréstimos */
+    h += sec(T2('Loans', 'Empréstimos'), loans.length ? money(tDebt) : null,
+      loans.length ? loans.map(function (o) { return row(esc(o.L.name), money(o.i.bal), money(o.i.pay) + T2(' per month', ' por mês') + (o.i.end ? ' · ' + T2('ends ', 'acaba em ') + fdate(o.i.end) : ''), '#/loans'); }).join('') : emptyLine(T2('No loans. Car, personal credit or cards go here.', 'Sem empréstimos. Carro, crédito pessoal ou cartões ficam aqui.')),
+      addBtn('loan', T2('Add loan', 'Adicionar empréstimo')));
+
+    /* 7. partilhar */
+    var sc = syncCfg(), acctOn = sc && sc.mode === 'acct';
+    h += sec(T2('Shared with', 'Partilhada com'), null, acctOn ? '<div id="apeople"><p class="mut">' + T2('Loading…', 'A carregar…') + '</p></div><div class="hs-inv"><input name="aemail" type="email" inputmode="email" autocomplete="off" placeholder="' + T2('Google email of the person', 'Email Google da pessoa') + '"><button class="btn s p" id="hsinv">' + T2('Invite', 'Convidar') + '</button></div><p class="mut hs-e" style="font-size:12.5px">' + T2('They sign in to Onyx with that Google account and the invitation appears.', 'A pessoa entra no Onyx com essa conta Google e o convite aparece-lhe.') + '</p>'
+      : emptyLine(T2('Sign in with Google to share this account with someone by email.', 'Entra com o Google para partilhar esta conta com alguém pelo email.')), acctOn ? '' : '<button class="btn s p" data-act="glogin">' + T2('Sign in with Google', 'Entrar com o Google') + '</button>');
+    view.innerHTML = h;
+    if (acctOn) { acctLoadPeople(); $('#hsinv').onclick = function () { acctInvite($('[name=aemail]').value); }; }
+    view.querySelectorAll('[data-go]').forEach(function (e) { e.onclick = function () { location.hash = e.dataset.go; }; });
+    view.querySelectorAll('[data-q]').forEach(function (b) { b.onclick = function () { quickAdd(b.dataset.q); }; });
+    view.querySelectorAll('[data-cp]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); copyTxt(b.dataset.cp); }; });
+    var wd = $('#wdemo'); if (wd) wd.onclick = function () { demo(); save(); route(); };
   }
   function wireWelcome() {
     view.querySelectorAll('[data-mode]').forEach(function (b) { b.onclick = function () { db.settings.mode = b.dataset.mode; save(); applyMode(); location.hash = b.dataset.mode === 'work' ? '#/invoices' : '#/bills'; toast(b.dataset.mode === 'work' ? 'Add your business details in Settings, then create an invoice' : 'Add your first bill — or import a photo/PDF'); }; });
@@ -1598,7 +1683,7 @@
         .then(function () { return rtdb('households/' + c.hid + '/invited/' + k, tok, 'PUT', { e: email, t: Date.now() }); });
     }).then(function () {
       acctLoadPeople(); var inp = $('[name=aemail]'); if (inp) inp.value = '';
-      var msg = 'Convidei-te para a minha conta no Onyx. Instala a app em https://awdigital.pt/onyx/ e entra com o Google usando ' + email + '.';
+      var msg = 'Convidei-te para a minha conta no Onyx. Abre https://joaoantunesss.github.io/ledgerly/#/convite (ou instala a app em https://awdigital.pt/onyx/) e entra com o Google usando ' + email + '. O convite aparece logo a seguir.';
       ask('<h2>Invitation sent</h2><p>Tell them to install Onyx and <b>sign in with Google</b> using:</p><p><b>' + esc(email) + '</b></p><p class="mut">The invitation shows up as soon as they sign in.</p>', function () {
         if (APK) nat('Share', 'share', { text: msg, dialogTitle: 'Send the invitation' }).catch(function () { });
         else if (navigator.share) navigator.share({ text: msg }).catch(function () { });
