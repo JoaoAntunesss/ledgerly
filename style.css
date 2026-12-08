@@ -323,3 +323,6 @@ html[data-theme=onyx] .hs .mbref{background:none;border:1px solid var(--hair);bo
 html[data-theme=onyx] .hs .mbref span{background:none;border:1px solid #c6a664;color:#c6a664;border-radius:2px}
 html[data-theme=onyx] .hs .mbref b{font:500 18px/1 var(--serif);font-variant-numeric:lining-nums;color:#f2ecdf}
 html[data-theme=onyx] .hs-bar b{font-weight:500}
+/* iPhone instalado no ecrã principal: respeita a barra de estado e o fundo do ecrã */
+@media (display-mode:standalone){body{padding-top:env(safe-area-inset-top)}#tabbar{padding-bottom:calc(6px + env(safe-area-inset-bottom))}}
+html{-webkit-text-size-adjust:100%}body{-webkit-tap-highlight-color:transparent}
