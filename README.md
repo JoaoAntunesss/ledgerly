@@ -22,7 +22,7 @@
 - **IRS**: every invoice has its e-Fatura sector; a page adds them up per year with a simple estimate of the deductions and flags invoices without your NIF. Reminder to validate e-Fatura in January–February.
 - **Warranties**: products from an invoice are saved with the invoice attached (3 years by default), with a warning before they end.
 - **Reminders with the app closed**: on Android, with the app installed and notifications on, the service worker checks due bills a few times a day (periodic background sync) and the notification has an *I paid it* button.
-- AI key: the repository secret `GROQ_API_KEY` is injected when GitHub Actions publishes the site (`.github/workflows/pages.yml`), or paste a key in Settings. Without a key the QR code and on-device OCR still work.
+- AI: signed-in users (Google) read invoices through a server function that keeps the Groq key (it never reaches the browser) and limits use per person per day. A personal Groq key can also be pasted in Settings. Without AI the QR code and on-device OCR still work.
 
 **Home & family**
 - **Utilities** — electricity, water, gas, internet, mobile, insurance, rent. Trend charts, change vs previous bill and vs a year ago, and every increase split into *price per unit* vs *usage*. Alerts for price jumps and possible water leaks, due-date reminders, next-bill forecast from a meter reading, optional per-person split, and an **offer comparison** (enter a tariff from the [ERSE simulator](https://www.erse.pt/simuladores/precos-de-energia/) to see the yearly saving).

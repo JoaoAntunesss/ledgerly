@@ -1313,7 +1313,7 @@
     dlg.style.width = 'min(920px,96vw)'; dlg.addEventListener('close', function () { dlg.style.width = ''; }, { once: true });
     var h2 = dlg.querySelector('h2'); if (h2) h2.insertAdjacentHTML('afterend', '<div class="row" style="margin:-4px 0 8px"><button type="button" class="btn s" id="aicat">Sort with AI</button><span class="mut" style="font-size:12px">' + (db.settings.bankRules || []).length + ' <span>rules remembered</span> · <span>categories you change are remembered for next time</span></span></div>');
     var ab = dlg.querySelector('#aicat'); if (ab) ab.onclick = function () {
-      if (!groqKey()) { toast('Turn on the AI in Settings first.'); return; }
+      if (!aiOn()) { toast('Turn on the AI in Settings first.'); return; }
       var rowsU = spend.slice(0, 400).map(function (x, i) { return { x: x, i: i }; }).filter(function (o) { return !o.x.ruled; }), uniq = [];
       rowsU.forEach(function (o) { if (uniq.indexOf(o.x.desc) < 0) uniq.push(o.x.desc); }); uniq = uniq.slice(0, 150);
       if (!uniq.length) { toast('Everything already has a rule'); return; }
@@ -1913,7 +1913,9 @@
   /* --- the AI --- */
   var GROQ_MODELS_V = ['meta-llama/llama-4-scout-17b-16e-instruct', 'meta-llama/llama-4-maverick-17b-128e-instruct', 'qwen/qwen3.8-27b', 'qwen/qwen3.6-27b'];
   var GROQ_MODELS_T = ['llama-3.3-70b-versatile', 'openai/gpt-oss-120b', 'meta-llama/llama-4-scout-17b-16e-instruct'];
-  function groqKey() { var k = lsGet('ledgerly.groq') || window.LEDGERLY_GROQ_KEY || ''; return /^__/.test(k) ? '' : k; }
+  function groqKey() { var k = lsGet('ledgerly.groq') || ''; return /^__/.test(k) ? '' : k; }
+  function aiProxy() { var c = syncCfg(); return !groqKey() && window.ONYX_IA_URL && c && c.google ? c : null; }
+  function aiOn() { return !!(groqKey() || aiProxy()); }
   var groqHave = null;
   function groqModels() {
     if (groqHave) return Promise.resolve(groqHave);
@@ -1921,12 +1923,16 @@
   }
   function pickModel(list, have) { return list.filter(function (m) { return have.indexOf(m) > -1; })[0] || list[0]; }
   function groqCall(content, vision, json) {
-    return groqModels().then(function (have) {
+    var px = aiProxy();
+    var pedido = px ? googleToken(px).then(function (tok) {
+      return fetch(window.ONYX_IA_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ content: content, vision: !!vision }) });
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.erro || ('IA ' + r.status)); return { choices: [{ message: { content: j.texto || '' } }] }; }); }) : null;
+    return (pedido || groqModels().then(function (have) {
       return fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + groqKey() },
         body: JSON.stringify({ model: pickModel(vision ? GROQ_MODELS_V : GROQ_MODELS_T, have), temperature: 0.1, messages: [{ role: 'user', content: content }] })
       });
-    }).then(function (r) { if (!r.ok) throw new Error('groq ' + r.status); return r.json(); }).then(function (j) {
+    }).then(function (r) { if (!r.ok) throw new Error('groq ' + r.status); return r.json(); })).then(function (j) {
       var t = String(((j.choices || [])[0] || {}).message ? j.choices[0].message.content : '').replace(/<think>[\s\S]*?<\/think>/g, '');
       if (!json) return t.trim();
       t = t.replace(/```json|```/g, ''); var a = t.indexOf('{'), b = t.lastIndexOf('}'); return JSON.parse(a >= 0 && b > a ? t.slice(a, b + 1) : t);
@@ -1999,7 +2005,7 @@
     canv.then(function (cs) {
       var qr = cs.reduce(function (pr, c) { return pr.then(function (q) { return q || qrFromCanvas(c); }); }, Promise.resolve(null));
       return qr.then(function (q) {
-        var job = groqKey() ? aiRead(f, cs).then(fromAI) : (f.type === 'application/pdf' ? readPdf(f) : readImage(f)).then(fromOCR);
+        var job = aiOn() ? aiRead(f, cs).then(fromAI) : (f.type === 'application/pdf' ? readPdf(f) : readImage(f)).then(fromOCR);
         return job.catch(function (e) { if (!q) throw e; return { kind: 'other', date: today(), status: 'topay', fields: [], warranty: [], aiFail: String(e && e.message) }; }).then(function (p) { return applyRule(mergeQR(p, q)); });
       });
     }).then(function (p) { busy(); docReview(p, null, f); }).catch(function (e) {
@@ -2020,7 +2026,7 @@
     var irs = p.irs || (DK[p.kind] || DK.other).irs;
     var dup = isNew && allDocs().filter(function (q) { var D = q.x.doc || {}; return (p.number && D.number === p.number && (!p.nif || D.nif === p.nif)) || (p.amount && num(q.x.amount) === +p.amount && docDate(q) === p.date && docName(q).toLowerCase() === String(p.emitter || '').toLowerCase()); })[0];
     var fl = (p.fields || []).concat([{ n: '', v: '' }, { n: '', v: '' }]).slice(0, 8), W = p.warranty || [];
-    ask('<h2>' + (isNew ? 'Check the invoice' : 'Edit') + '</h2>' + (isNew ? '<p class="mut" style="margin-top:-6px"><span>' + (groqKey() ? 'Read by AI. Check the values before saving.' : 'Read without AI (turn it on in Settings for better results). Check the values.') + '</span>' + (p.summary ? '<br><i>' + esc(p.summary) + '</i>' : '') + '</p>' : '') +
+    ask('<h2>' + (isNew ? 'Check the invoice' : 'Edit') + '</h2>' + (isNew ? '<p class="mut" style="margin-top:-6px"><span>' + (aiOn() ? 'Read by AI. Check the values before saving.' : 'Read without AI (turn it on in Settings for better results). Check the values.') + '</span>' + (p.summary ? '<br><i>' + esc(p.summary) + '</i>' : '') + '</p>' : '') +
       (p.qr ? '<p class="okbox">✓ <span>NIF, date, number, VAT and total read from the invoice QR code.</span></p>' : '') + (p.ruled ? '<p class="okbox">✓ <span>Filled in with what you saved for this company.</span></p>' : '') +
       (p.noNif ? '<p class="warnbox">⚠️ <span>This invoice does not have your NIF, so it does not count for IRS.</span></p>' : '') + (p.aiFail ? '<p class="warnbox"><span>The AI could not read the rest; the QR code data is filled in.</span></p>' : '') +
       (dup ? '<p class="warnbox"><span>⚠️ This looks like one you already have:</span> ' + esc(docName(dup)) + ' · ' + money(num(dup.x.amount)) + ' · ' + fdate(docDate(dup)) + '</p>' : '') +
@@ -2152,7 +2158,7 @@
   }
   function askAI() {
     var q = $('#aq').value.trim(), out = $('#aa'); if (!q) return;
-    if (!groqKey()) { out.textContent = 'Turn on the AI in Settings first.'; return; }
+    if (!aiOn()) { out.textContent = 'Turn on the AI in Settings first.'; return; }
     out.innerHTML = '<span class="mut">Thinking…</span>';
     groqCall('És um assistente de finanças pessoais em Portugal. Responde em português de Portugal, curto e prático (máximo 6 linhas), só com base nestes dados. Se não houver dados suficientes, diz o que falta registar. Não dês aconselhamento de investimento.\n\nDados:\n' + aiContext() + '\n\nPergunta: ' + q, false, false)
       .then(function (t) { out.textContent = t; }).catch(function (e) { out.textContent = String(e && e.message).indexOf('429') > -1 ? 'Too many requests to the AI. Wait a minute.' : 'The AI did not answer. Try again.'; });
@@ -2203,10 +2209,10 @@
   }
 
   function aiSettingsHtml() {
-    var site = window.LEDGERLY_GROQ_KEY && !/^__/.test(window.LEDGERLY_GROQ_KEY), mine = lsGet('ledgerly.groq');
-    return '<div class="card" style="margin-top:14px" id="aiset"><h2>🤖 Reading invoices with AI <span class="tag ' + (groqKey() ? 'paid">on' : 'draft">off') + '</span></h2>' +
+    var site = !!aiProxy(), mine = lsGet('ledgerly.groq');
+    return '<div class="card" style="margin-top:14px" id="aiset"><h2>🤖 Reading invoices with AI <span class="tag ' + (aiOn() ? 'paid">on' : 'draft">off') + '</span></h2>' +
       '<p class="mut">The QR code of Portuguese invoices is read on this device. Photos and PDFs are also sent to the Groq AI only to read the rest; nothing is kept there. Without AI, the app reads them on this device with simpler rules.</p>' +
-      (site ? '<p>✅ The key is already built into this site.</p>' : '') +
+      (site ? '<p>✅ On through your Google account. No key needed.</p>' : (mine ? '' : '<p class="mut">Sign in with Google (Settings) to use the AI without a key.</p>')) +
       '<div class="row"><input id="gkey" type="password" placeholder="' + (mine ? 'Key saved on this device' : 'Groq API key (gsk_…), only if needed') + '" style="flex:1;min-width:220px"><button class="btn" id="gsave">Save key</button>' + (mine ? '<button class="btn d" id="gdel">Remove</button>' : '') + '</div>' +
       '<p class="mut" style="font-size:12px;margin:10px 0 0">Your NIF for the IRS page: <a href="#/irs">IRS</a>. <span>Companies remembered:</span> ' + (function () { var n = {}; Object.keys(db.rules || {}).forEach(function (k) { n[(db.rules[k].name || k).toLowerCase()] = 1; }); return Object.keys(n).length; })() + (db.rules && Object.keys(db.rules).length ? ' · <a href="#" id="rclr">forget all</a>' : '') + '</p></div>';
   }

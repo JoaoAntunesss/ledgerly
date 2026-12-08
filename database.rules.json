@@ -2,12 +2,21 @@
   "rules": {
     ".read": false,
     ".write": false,
-    "users": { "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid" } },
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
     "households": {
       "$hid": {
         ".read": "auth != null && data.child('members').child(auth.uid).exists()",
         ".write": "auth != null && data.child('members').child(auth.uid).exists()",
-        "members": { "$uid": { ".write": "auth != null && auth.uid === $uid" } }
+        "members": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && (data.exists() || !root.child('households').child($hid).exists() || (auth.token.email != null && root.child('invites').child(auth.token.email.toLowerCase().replace('.', ',')).child($hid).exists()))"
+          }
+        }
       }
     },
     "invites": {

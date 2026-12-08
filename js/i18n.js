@@ -301,6 +301,8 @@
   D['off'] = 'desligada';
   D['Photos and PDFs of invoices are sent to the Groq AI only to read them; nothing is kept there. Without AI, the app reads them on this device with simpler rules.'] = 'As fotos e PDFs das faturas são enviados à IA do Groq só para serem lidos; nada fica lá guardado. Sem IA, a app lê-as neste dispositivo com regras mais simples.';
   D['The key is already built into this site.'] = 'A chave já vem incluída neste site.';
+  D['On through your Google account. No key needed.'] = 'Ligada através da tua conta Google. Não precisas de chave.';
+  D['Sign in with Google (Settings) to use the AI without a key.'] = 'Entra com Google (Definições) para usares a IA sem chave.';
   D['Save key'] = 'Guardar chave';
   D['Remove'] = 'Remover';
   D['Key saved on this device'] = 'Chave guardada neste dispositivo';

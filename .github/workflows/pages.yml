@@ -18,11 +18,6 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
-      - name: Chave do Groq (segredo GROQ_API_KEY)
-        env: { GROQ: '${{ secrets.GROQ_API_KEY }}' }
-        run: |
-          if [ -z "$GROQ" ]; then echo "::warning::Falta o segredo GROQ_API_KEY: a leitura de faturas com IA fica desligada (pode pôr-se a chave nas Definições)."; exit 0; fi
-          python3 -c "import os,pathlib; p=pathlib.Path('js/config.js'); p.write_text(p.read_text().replace('__GROQ_API_KEY__', os.environ['GROQ']))"
       - name: Versão no service worker
         run: sed -i "s/ledgerly-v25/ledgerly-${GITHUB_SHA::7}/" sw.js
       - name: Preparar
