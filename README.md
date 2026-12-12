@@ -10,7 +10,11 @@
 | **Split expenses** | **Wealth & goals** |
 | ![Split](docs/split.png) | ![Wealth](docs/wealth.png) |
 
-*(Screenshots use fictional demo data — Settings → Load demo data.)*
+**On the phone (Android app):**
+
+<p align="center"><img src="docs/phone/home.webp" width="24%" alt="Home: what is left this month"> <img src="docs/phone/budget.webp" width="24%" alt="Budget by category"> <img src="docs/phone/loans.webp" width="24%" alt="Loans and credit"> <img src="docs/phone/bills.webp" width="24%" alt="Bills and invoices to pay"></p>
+
+*(Screenshots use fictional demo data — Settings → Load demo data.)* More on the [Onyx page](https://awdigital.pt/onyx/).
 
 ## Features
 
