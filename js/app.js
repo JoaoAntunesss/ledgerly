@@ -259,6 +259,36 @@
   }
   /* ---------- Início simples: património, contas, casa, dia a dia, empréstimos, por pagar ---------- */
   function T2(en, pt) { return LOCALE ? pt : en; }
+  /* ---------- Posso comprar? contas simples com o que já está registado, sem IA e sem gravar nada ---------- */
+  function buyCalc(price, n) {
+    var o = overviewData(), chk = db.accounts.filter(function (a) { return a.type !== 'savings' && a.type !== 'investment'; });
+    var due = allDocs().filter(function (d) { return !isPaid(d.x) && (!d.x.due || d.x.due <= addDays(today(), 30)); }).reduce(function (a, d) { return a + (leftToPay(d.x) || num(d.x.amount)); }, 0);
+    var free = chk.length ? chk.reduce(function (a, x) { return a + (+x.balance || 0); }, 0) - due : null, part = price / n, after = o.left - part;
+    var r = { left: o.left, part: part, after: after, free: free, due: due };
+    if (after >= 0) r.k = 'yes';
+    else if (n === 1 && free != null && free - price >= 0) r.k = 'bank';
+    else r.k = 'no';
+    if (r.k === 'no' && o.left > 0) r.months = Math.ceil(price / o.left);
+    return r;
+  }
+  function buyCard() {
+    if (!db.income.length) return '';
+    return '<section class="card hs buy"><div class="hs-h"><h2>' + T2('Can I buy it?', 'Posso comprar?') + '</h2></div><div class="buy-in"><label><span>' + T2('Price', 'Preço') + '</span><input id="byp" inputmode="decimal" autocomplete="off" placeholder="' + T2('e.g. 250', 'por exemplo, 250') + '"></label><label><span>' + T2('Pay', 'Pagar') + '</span><select id="byn">' +
+      [1, 3, 6, 10, 12, 24, 36].map(function (n) { return '<option value="' + n + '">' + (n === 1 ? T2('in full', 'de uma vez') : T2('in ' + n + ' months', 'em ' + n + ' vezes')) + '</option>'; }).join('') + '</select></label></div><div id="byr" aria-live="polite"><p class="mut hs-e">' + T2('Write a price and see how the month ends.', 'Escreve um preço e vê como acaba o mês.') + '</p></div></section>';
+  }
+  function wireBuy() {
+    var p = $('#byp'), n = $('#byn'), out = $('#byr'); if (!p) return; var first = out.innerHTML;
+    function draw() {
+      var price = num(p.value), k = +n.value; if (!(price > 0)) { out.innerHTML = first; return; }
+      var c = buyCalc(price, k), t, sub;
+      if (c.k === 'yes') { t = T2('Yes, it fits.', 'Sim, cabe.'); sub = k === 1 ? T2('You still keep about ', 'Ainda te sobram cerca de ') + '<b>' + money(c.after) + '</b>' + T2(' this month.', ' este mês.') : money(c.part) + T2(' a month. You still keep about ', ' por mês. Ainda te sobram cerca de ') + '<b>' + money(c.after) + '</b>' + T2(' each month.', ' em cada mês.'); }
+      else if (c.k === 'bank') { t = T2('Only from what you have in the bank.', 'Só com o que tens no banco.'); sub = T2('What is left this month is not enough. Your current accounts would go down to ', 'O que sobra este mês não chega. Ficavas com ') + '<b>' + money(c.free - price) + '</b>' + T2(', with the bills due in 30 days already paid.', ' à ordem, já com as contas dos próximos 30 dias pagas.'); }
+      else { t = T2('Not now.', 'Agora não.'); sub = (k === 1 ? T2('You would be short of ', 'Faltavam-te ') : T2('Each month you would be short of ', 'Em cada mês faltavam-te ')) + '<b>' + money(-c.after) + '</b>.' + (c.months ? ' ' + T2('Saving what is left, you get there in about ', 'A guardar o que te sobra, chegas lá em cerca de ') + c.months + (c.months === 1 ? T2(' month.', ' mês.') : T2(' months.', ' meses.')) : ''); }
+      out.innerHTML = '<p class="buy-v ' + c.k + '">' + t + '</p><p class="buy-s">' + sub + '</p><p class="mut buy-n">' + T2('Estimate from your income and average costs.', 'Estimativa a partir dos teus rendimentos e gastos médios.') + (k > 1 ? ' ' + T2('Interest is not included.', 'Não inclui juros.') : '') + '</p>' + (c.k === 'yes' ? '' : '<button class="btn s" id="byg">' + T2('Save for it: create goal', 'Juntar para isto: criar objetivo') + '</button>');
+      var g = $('#byg'); if (g) g.onclick = function () { location.hash = '#/wealth'; setTimeout(function () { goalForm(null, price); }, 80); };
+    }
+    p.oninput = draw; n.onchange = draw;
+  }
   function convitePage() {
     var c = syncCfg();
     if (c && c.mode === 'acct') { location.replace('#/'); acctInvites(true).then(function (l) { if (!l || !l.length) toast(T2('No pending invitation for ' + (c.email || 'this account'), 'Não há convites para ' + (c.email || 'esta conta'))); }); return; }
@@ -285,6 +315,8 @@
     h += '<div class="hero card hs-hero"><small>' + T2('What you own minus what you owe', 'O que tens menos o que deves') + '</small><div class="big ' + (nw < 0 ? 'neg' : '') + '">' + money(nw) + '</div>' +
       '<div class="hs-4"><div><small>' + T2('Current accounts', 'À ordem') + '</small><b>' + money(tOrd) + '</b></div><div><small>' + T2('Savings / term', 'A prazo / poupança') + '</small><b>' + money(tPraz) + '</b></div><div><small>' + T2('Investments', 'Investimentos') + '</small><b>' + money(tInv) + '</b></div><div><small>' + T2('Loans', 'Empréstimos') + '</small><b>' + (tDebt > 0 ? '−' : '') + money(tDebt) + '</b></div></div></div>';
     if (!syncCfg() && !db.accounts.length && !db.bills.length && !db.expenses.length) h += '<p class="mut" style="margin:12px 2px">' + T2('Using Onyx on another device, or got an invitation?', 'Já usas o Onyx noutro dispositivo ou recebeste um convite?') + ' <button class="btn s" data-act="glogin">' + T2('Sign in with Google', 'Entrar com o Google') + '</button> <button class="btn s" id="wdemo">' + T2('See with demo data', 'Ver com dados de exemplo') + '</button></p>';
+
+    h += buyCard();
 
     /* 2. por pagar */
     var due = allDocs().filter(function (o) { return !isPaid(o.x); }).sort(function (a, b) { return (a.x.due || '9').localeCompare(b.x.due || '9'); });
@@ -334,7 +366,7 @@
     var sc = syncCfg(), acctOn = sc && sc.mode === 'acct';
     h += sec(T2('Shared with', 'Partilhada com'), null, acctOn ? '<div id="apeople"><p class="mut">' + T2('Loading…', 'A carregar…') + '</p></div><div class="hs-inv"><input name="aemail" type="email" inputmode="email" autocomplete="off" placeholder="' + T2('Google email of the person', 'Email Google da pessoa') + '"><button class="btn s p" id="hsinv">' + T2('Invite', 'Convidar') + '</button></div><p class="mut hs-e" style="font-size:12.5px">' + T2('They sign in to Onyx with that Google account and the invitation appears.', 'A pessoa entra no Onyx com essa conta Google e o convite aparece-lhe.') + '</p>'
       : emptyLine(T2('Sign in with Google to share this account with someone by email.', 'Entra com o Google para partilhar esta conta com alguém pelo email.')), acctOn ? '' : '<button class="btn s p" data-act="glogin">' + T2('Sign in with Google', 'Entrar com o Google') + '</button>');
-    view.innerHTML = h;
+    view.innerHTML = h; wireBuy();
     if (acctOn) { acctLoadPeople(); $('#hsinv').onclick = function () { acctInvite($('[name=aemail]').value); }; }
     view.querySelectorAll('[data-go]').forEach(function (e) { e.onclick = function () { location.hash = e.dataset.go; }; });
     view.querySelectorAll('[data-q]').forEach(function (b) { b.onclick = function () { quickAdd(b.dataset.q); }; });
@@ -1287,8 +1319,8 @@
     });
     var rm = dlg.querySelector('#rm'); if (rm) rm.onclick = function () { db.accounts = db.accounts.filter(function (y) { return y.id !== x.id; }); save(); dlg.close('x'); wealth(); };
   }
-  function goalForm(x) {
-    x = x || { id: uid(), name: '', target: '', saved: 0, by: '' }; var isNew = !db.goals.some(function (y) { return y.id === x.id; });
+  function goalForm(x, target) {
+    x = x || { id: uid(), name: '', target: target || '', saved: 0, by: '' }; var isNew = !db.goals.some(function (y) { return y.id === x.id; });
     ask('<h2>' + (isNew ? 'Add goal' : 'Edit goal') + '</h2><div class="f">' + privField(x) + field('Goal *', 'name', x.name, 'text', 'required') + field('Target amount', 'target', x.target, 'text', 'inputmode="decimal" required') + field('Saved so far', 'saved', x.saved, 'text', 'inputmode="decimal"') + field('Reach it by (optional)', 'by', x.by, 'date') + '</div>' + (isNew ? '' : '<p><button type="button" class="btn s d" id="rm">Delete</button></p>'), function (d) {
       if (!val(d, 'name') || !num(val(d, 'target'))) { toast('Name and target are required'); return; } x.name = val(d, 'name'); x.target = num(val(d, 'target')); x.saved = num(val(d, 'saved')); x.by = val(d, 'by'); if (isNew) db.goals.push(x); save(); wealth(); toast('Saved');
     });
