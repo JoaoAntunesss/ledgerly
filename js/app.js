@@ -29,7 +29,14 @@
   var addDays = function (iso, n) { var d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   function money(n, cur) { try { return new Intl.NumberFormat(LOCALE, { style: 'currency', currency: cur || db.settings.currency }).format(n || 0); } catch (e) { return (n || 0).toFixed(2) + ' ' + (cur || ''); } }
   var fdate = function (iso) { if (!iso) return '—'; var d = new Date(iso + 'T12:00:00'); return isNaN(d) ? iso : d.toLocaleDateString(LOCALE, { day: '2-digit', month: 'short', year: 'numeric' }); };
-  var num = function (v) { var n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : 0; };
+  var num = function (v) {            // "1 234,56", "1.234,56" and "1,234.56" are all 1234.56
+    if (typeof v === 'number') return isFinite(v) ? v : 0;
+    var s = String(v == null ? '' : v).replace(/[^\d.,\-]/g, ''), c = s.lastIndexOf(','), d = s.lastIndexOf('.');
+    if (c >= 0 && d >= 0) s = c > d ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+    else if (s.split(',').length > 2 || s.split('.').length > 2) s = s.replace(/[.,]/g, '');
+    else s = s.replace(',', '.');
+    var n = parseFloat(s); return isFinite(n) ? n : 0;
+  };
   var round2 = function (n) { return Math.round((n + Number.EPSILON) * 100) / 100; };
   function toast(t) { var e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove('on'); }, 2400); }
   var clientOf = function (id) { return db.clients.filter(function (c) { return c.id === id; })[0]; };
@@ -46,6 +53,8 @@
       var n = 0; while (inv.rec && inv.rec.next <= today() && n++ < 12) {
         var c = JSON.parse(JSON.stringify(inv)); delete c.rec; delete c.paidOn; delete c.file; c.id = uid(); c.number = nextNumber(); c.status = 'draft'; c.issue = inv.rec.next; c.due = addDays(c.issue, +db.settings.terms || 30);
         db.invoices.push(c); made++; inv.rec.next = addMonths(inv.rec.next, inv.rec.every === 'month' ? 1 : inv.rec.every === 'quarter' ? 3 : 12);
+        var day = +String(inv.issue || '').slice(8), y = +inv.rec.next.slice(0, 4), m = +inv.rec.next.slice(5, 7); // keep the 31st as the 31st after a short month
+        if (day > 28) inv.rec.next = inv.rec.next.slice(0, 8) + String(Math.min(day, new Date(y, m, 0).getDate())).padStart(2, '0');
       }
     });
     if (made) { save(); setTimeout(function () { toast(made + ' recurring invoice' + (made > 1 ? 's' : '') + ' created as draft'); }, 400); }
@@ -57,7 +66,7 @@
     return p + String(max + 1).padStart(3, '0');
   }
   function csv(rows, name) {
-    var t = rows.map(function (r) { return r.map(function (c) { c = String(c == null ? '' : c); if (/^[=+\-@]/.test(c)) c = "'" + c; return /[",\n;]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\n');
+    var t = rows.map(function (r) { return r.map(function (c) { c = String(c == null ? '' : c); if (/^[=+\-@]/.test(c) && !/^-?\d+([.,]\d+)?$/.test(c)) c = "'" + c; return /[",\n;]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\n');
     download(new Blob(['﻿' + t], { type: 'text/csv' }), name);
   }
   /* ---------- Android app (Capacitor): files, links and sign-in go through the phone, not the WebView ---------- */
