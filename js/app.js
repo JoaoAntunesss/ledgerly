@@ -318,14 +318,15 @@
     var emptyLine = function (t) { return '<p class="mut hs-e">' + t + '</p>'; };
 
     var h = '<div class="top"><div><h1>' + greeting() + name + '</h1><div class="mut">' + new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }) + '</div></div></div>';
-    h += backupBanner();
-    /* 1. património */
-    var nw = tOrd + tPraz + tInv - tDebt;
-    h += '<div class="hero card hs-hero"><small>' + T2('What you own minus what you owe', 'O que tens menos o que deves') + '</small><div class="big ' + (nw < 0 ? 'neg' : '') + '">' + money(nw) + '</div>' +
-      '<div class="hs-4"><div><small>' + T2('Current accounts', 'À ordem') + '</small><b>' + money(tOrd) + '</b></div><div><small>' + T2('Savings / term', 'A prazo / poupança') + '</small><b>' + money(tPraz) + '</b></div><div><small>' + T2('Investments', 'Investimentos') + '</small><b>' + money(tInv) + '</b></div><div><small>' + T2('Loans', 'Empréstimos') + '</small><b>' + (tDebt > 0 ? '−' : '') + money(tDebt) + '</b></div></div></div>';
-    if (!syncCfg() && !db.accounts.length && !db.bills.length && !db.expenses.length) h += '<p class="mut" style="margin:12px 2px">' + T2('Using Onyx on another device, or got an invitation?', 'Já usas o Onyx noutro dispositivo ou recebeste um convite?') + ' <button class="btn s" data-act="glogin">' + T2('Sign in with Google', 'Entrar com o Google') + '</button> <button class="btn s" id="wdemo">' + T2('See with demo data', 'Ver com dados de exemplo') + '</button></p>';
+    /* 1. cartão: o que sobra este mês (ou o património, enquanto não houver rendimentos) */
+    var nw = tOrd + tPraz + tInv - tDebt, o = overviewData(), fresh = !db.accounts.length && !db.bills.length && !db.expenses.length && !db.income.length && !db.loans.length;
+    var main = db.income.length ? { l: T2('Left this month (estimate)', 'Sobra este mês (estimativa)'), v: o.left, s: o.left > 0 ? money(o.left / daysLeft()) + T2(' a day until the end of the month', ' por dia até ao fim do mês') : T2('You are spending more than you earn', 'Os gastos estão acima do que entra') }
+      : { l: T2('What you own minus what you owe', 'O que tens menos o que deves'), v: nw, s: T2('Add your income to see what is left each month', 'Junta o teu rendimento para veres quanto sobra por mês') };
+    h += '<div class="hero card hs-hero"><small>' + main.l + '</small><div class="big ' + (main.v < 0 ? 'neg' : '') + '">' + money(main.v) + '</div><div class="hs-day">' + main.s + '</div></div>';
+    if (db.income.length) h += '<div class="hs-flow" data-go="#/month"><div><span>' + T2('In ', 'Entra ') + '<b>' + money(o.inc) + '</b></span><span>' + T2('Out ', 'Sai ') + '<b>' + money(o.out) + '</b></span></div><i><u style="width:' + Math.min(100, o.inc ? o.out / o.inc * 100 : 100) + '%"></u></i></div>';
+    h += '<div class="hs-act"><button class="btn p" data-act="adddoc">' + T2('Photo of a bill', 'Foto da fatura') + '</button><button class="btn" data-q="purchase">' + T2('Purchase', 'Compra') + '</button><button class="btn" data-q="income">' + T2('Income', 'Rendimento') + '</button><button class="btn" data-act="quick">' + T2('Other', 'Outro') + '</button></div>';
+    if (!syncCfg() && fresh) h += '<div class="card hs hs-new"><p>' + T2('Using Onyx on another device, or got an invitation?', 'Já usas o Onyx noutro dispositivo ou recebeste um convite?') + '</p><div class="hs-f"><button class="btn" data-act="glogin">' + T2('Sign in with Google', 'Entrar com o Google') + '</button><button class="btn" id="wdemo">' + T2('See with demo data', 'Ver com dados de exemplo') + '</button></div></div>';
 
-    h += buyCard();
 
     /* 2. por pagar */
     var due = allDocs().filter(function (o) { return !isPaid(o.x); }).sort(function (a, b) { return (a.x.due || '9').localeCompare(b.x.due || '9'); });
@@ -335,6 +336,11 @@
       return '<div class="hs-due' + (late ? ' late' : '') + '"><div class="hs-row" data-go="#/docs"><div><b>' + esc(docName(o)) + '</b><small>' + (x.due ? (late ? T2('Overdue since ', 'Em atraso desde ') : T2('Pay by ', 'Pagar até ')) + fdate(x.due) : T2('No due date', 'Sem data limite')) + '</small></div><span>' + money(leftToPay(x) || num(x.amount)) + '</span></div>' + mb + '</div>';
     }).join('') : emptyLine(T2('Nothing to pay right now.', 'Nada por pagar neste momento.'));
     h += sec(T2('To pay', 'Por pagar'), due.length ? money(sum(due, function (o) { return leftToPay(o.x) || num(o.x.amount); })) : null, dueBody, '<button class="btn s p" data-act="adddoc">' + T2('Add invoice', 'Adicionar fatura') + '</button>');
+
+    var warnL = alerts(), bk = backupNote();
+    if (warnL.length || bk) h += sec(T2('Worth a look', 'Atenção'), null, warnL.map(function (a) { return '<div class="hs-row"' + (a.t ? ' data-go="' + (a.t === 'subs' ? '#/subs' : '#/bills') + '"' : '') + '><div class="hs-w">' + esc(a.x) + '</div></div>'; }).join('') + (bk ? '<div class="hs-row" data-go="#/settings"><div><b>' + bk + '</b><small>' + T2('Your data only lives on this device. Tap to export a copy.', 'Os dados só existem neste dispositivo. Toca para exportar uma cópia.') + '</small></div></div>' : ''));
+    h += buyCard();
+    if (!fresh) h += sec(T2('What you own minus what you owe', 'O que tens menos o que deves'), money(nw), '<div class="hs-4"><div><small>' + T2('Current accounts', 'À ordem') + '</small><b>' + money(tOrd) + '</b></div><div><small>' + T2('Savings / term', 'A prazo e poupança') + '</small><b>' + money(tPraz) + '</b></div><div><small>' + T2('Investments', 'Investimentos') + '</small><b>' + money(tInv) + '</b></div><div><small>' + T2('Loans', 'Empréstimos') + '</small><b>' + (tDebt > 0 ? '−' : '') + money(tDebt) + '</b></div></div>');
 
     /* 3. contas */
     var accRows = function (l) { return l.map(function (a) { return row(esc(a.name), money(a.balance), esc(AT[a.type] || ''), '#/wealth'); }).join(''); };
@@ -1286,6 +1292,11 @@
     $('#notif').onclick = function () { if (!('Notification' in window)) return; Notification.requestPermission().then(function () { notifyDue(); armBackground(); settings(); }); };
     $('#lang').onchange = function (e) { lsSet(LANGKEY, e.target.value); location.reload(); };
   }
+  function backupNote() {
+    var has = db.invoices.length + db.expenses.length + db.bills.length + db.subs.length + db.loans.length + db.income.length > 0; if (!has || dirH || syncCfg()) return '';
+    var last = db.settings.lastExport, days = last ? (new Date(today()) - new Date(last)) / 864e5 : 999; if (days < 30) return '';
+    return last ? T2('Your last backup was ' + Math.round(days) + ' days ago', 'A última cópia de segurança foi há ' + Math.round(days) + ' dias') : T2('No backup yet', 'Ainda não há cópia de segurança');
+  }
   function backupBanner() {
     var has = db.invoices.length + db.expenses.length + db.bills.length + db.subs.length + db.loans.length + db.income.length > 0; if (!has || dirH) return '';
     var last = db.settings.lastExport, days = last ? (new Date(today()) - new Date(last)) / 864e5 : 999; if (days < 30) return '';
@@ -1896,6 +1907,8 @@
     fuel: { l: 'Fuel', i: '⛽', cat: 'Fuel', irs: 'geral' }, shopping: { l: 'Shopping', i: '🛍️', cat: 'Shopping', irs: 'geral' }, car: { l: 'Car', i: '🚗', cat: 'Car', irs: 'iva_auto' },
     services: { l: 'Services', i: '🧰', cat: 'Services', irs: 'geral' }, travel: { l: 'Transport & travel', i: '🚆', cat: 'Travel', irs: 'geral' }, other: { l: 'Other', i: '📄', cat: 'Other', irs: 'geral' }
   };
+  var DKI = {"electricity": "<path d=\"M13 2 4 14h7l-1 8 9-12h-7z\"/>", "water": "<path d=\"M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.500 10 12 3 12 3z\"/>", "gas": "<path d=\"M12 21a6.500 6.500 0 0 0 6.500-6.500C18.500 9 13 8 13.500 3 9 5 8.500 9 9 11.500 7.500 11 7 9.500 7 9.500c-1 1.500-1.500 3-1.500 5A6.500 6.500 0 0 0 12 21z\"/>", "internet": "<path d=\"M2.500 9a14 14 0 0 1 19 0M6 12.700a9 9 0 0 1 12 0M9.300 16.300a4.200 4.200 0 0 1 5.400 0\"/><circle cx=\"12\" cy=\"19.500\" r=\".6\"/>", "mobile": "<rect x=\"7\" y=\"2.500\" width=\"10\" height=\"19\" rx=\"2.200\"/><path d=\"M11 18.500h2\"/>", "insurance": "<path d=\"M12 3 4.500 6v5.500c0 4.500 3.200 8.300 7.500 9.500 4.300-1.200 7.500-5 7.500-9.500V6z\"/>", "rent": "<path d=\"M3 10.500 12 3l9 7.500V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z\"/>", "tax": "<path d=\"M3 9.500 12 4l9 5.500M5 10v8M9.500 10v8M14.500 10v8M19 10v8M3 21h18\"/>", "health": "<path d=\"M9 3h6v6h6v6h-6v6H9v-6H3V9h6z\"/>", "education": "<path d=\"M2 9l10-5 10 5-10 5z\"/><path d=\"M6 11.500V17c3 2.500 9 2.500 12 0v-5.500\"/>", "groceries": "<path d=\"M3 4h2.500l2.200 11h10l2-8H6.500\"/><circle cx=\"9\" cy=\"19.500\" r=\"1.300\"/><circle cx=\"16.500\" cy=\"19.500\" r=\"1.300\"/>", "food": "<path d=\"M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7h-3V7c0-2.500 1.500-4 3-4z\"/>", "fuel": "<path d=\"M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10\"/><path d=\"M14 13h2a1.500 1.500 0 0 1 1.500 1.500V17a1.500 1.500 0 0 0 3 0V9l-3-3\"/>", "shopping": "<path d=\"M5 8h14l1 13H4z\"/><path d=\"M8.500 8a3.500 3.500 0 0 1 7 0\"/>", "car": "<path d=\"M4 16v-4l2-5.500A2 2 0 0 1 8 5h8a2 2 0 0 1 2 1.500l2 5.500v4M3 16h18v2.500H3zM4 12h16\"/>", "services": "<path d=\"M14.500 6.500a4 4 0 0 0 5 5L11 20l-3-3-3-3z\" /><path d=\"M14.500 6.500 17 4l3 3-2.500 2.500\"/>", "travel": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"14\" rx=\"3\"/><path d=\"M5 11h14M8 21l1.500-4M16 21l-1.500-4\"/>", "other": "<path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z\"/><path d=\"M14 3v5h5M9 13h6M9 17h4\"/>"};
+  function dkIcon(k) { var id = Object.keys(DK).filter(function (x) { return DK[x] === k; })[0]; return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + (DKI[id] || DKI.other) + '</svg>'; }
   /* IRS sectors (e-Fatura). Estimates are simplified on purpose: the Portal das Finanças has the final numbers. */
   var IRS = {
     geral: { l: 'General family expenses', r: .35, cap: 250, per: 'person' }, saude: { l: 'Health', r: .15, cap: 1000 }, educacao: { l: 'Education', r: .30, cap: 800 },
@@ -2009,7 +2022,7 @@
     var ref = !isPaid(x) && D.ent && D.ref ? '<div class="mbref"><span>MB</span> <i>Entity</i> <b data-cp="' + esc(D.ent) + '">' + esc(D.ent) + '</b> · <i>Ref.</i> <b data-cp="' + esc(D.ref) + '">' + esc(D.ref) + '</b> <small class="mut">tap to copy</small></div>' : D.iban && !isPaid(x) ? '<div class="mbref">IBAN <b data-cp="' + esc(D.iban) + '">' + esc(D.iban) + '</b></div>' : '';
     var extra = (D.fields || []).slice(0, 4).map(function (f) { return '<span>' + esc(f.n) + ': <b>' + esc(f.v) + '</b></span>'; }).join('');
     var irs = docIrs(o);
-    return '<div class="card doc ' + (isPaid(x) ? 'is-paid' : x.due && x.due < today() && x.method !== 'dd' ? 'is-late' : '') + '"><div class="dico">' + k.i + '</div><div class="dmain">' +
+    return '<div class="card doc ' + (isPaid(x) ? 'is-paid' : x.due && x.due < today() && x.method !== 'dd' ? 'is-late' : '') + '"><div class="dico">' + dkIcon(k) + '</div><div class="dmain">' +
       '<div class="dtop"><b>' + esc(docName(o)) + '</b><b class="damt">' + money(num(x.amount)) + '</b></div>' +
       '<div class="mut"><span>' + k.l + '</span>' + (D.number ? ' · Nº ' + esc(D.number) : '') + ' · ' + fdate(docDate(o)) + (x.due && !isPaid(x) ? ' · <span>pay by</span> ' + fdate(x.due) : '') + ' ' + dueTag(x) +
       (D.qr ? ' <span class="tag paid" title="Checked with the invoice QR code">QR ✓</span>' : '') + (irs !== 'nao' && irs !== 'geral' ? ' <span class="tag">IRS: <span>' + IRS[irs].l + '</span></span>' : '') + (D.noNif ? ' <span class="tag draft">without your NIF</span>' : '') + '</div>' +
