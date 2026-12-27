@@ -25,12 +25,18 @@ jobs:
       - name: Build APK
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
-      - name: Check the APK (same signing key, Firebase config inside)
+      - name: Assinar com a chave nova
+        env:
+          CHAVE_NOVA: ${{ secrets.CHAVE_NOVA }}
+          CHAVE_SENHA: ${{ secrets.CHAVE_SENHA }}
+          CHAVE_PASSAGEM: ${{ secrets.CHAVE_PASSAGEM }}
+        run: |
+          bash scripts/assinar.sh android/app/build/outputs/apk/debug/app-debug.apk android-res/debug.keystore android exigir
+          $(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1) verify --min-sdk-version 28 --print-certs android/app/build/outputs/apk/debug/app-debug.apk | grep -qi "22fa95ec1e8d21169f2ccf595ae901346d01ddb935d5fd60d2b2e8568e19a819" || { echo "::error::APK assinado com a chave errada"; exit 1; }
+      - name: Check the APK (Firebase config inside)
         run: |
           APK=android/app/build/outputs/apk/debug/app-debug.apk
-          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1); SIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1)
-          $SIGNER verify --print-certs $APK | grep -i "SHA-1" | tee /tmp/cert
-          grep -qi "d981f78b426a2f4cc5d2519d12fab8aa31714684" /tmp/cert || { echo "::error::APK signed with the wrong key"; exit 1; }
+          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
           $AAPT dump resources $APK | grep -q "string/google_app_id" || { echo "::error::google-services.json was not applied"; exit 1; }
       - name: Publish release
         env:
