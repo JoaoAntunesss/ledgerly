@@ -403,7 +403,7 @@
   }
   function moreSheet() {
     var items = '<button type="button" class="mrow" data-act="search" style="text-align:left;background:none;font:inherit;grid-column:1/-1">🔍 Search</button>' + Array.prototype.map.call(document.querySelectorAll('#nav a'), function (a) { return '<a href="' + a.getAttribute('href') + '" class="mrow">' + a.innerHTML + '</a>'; }).join('');
-    dlg.innerHTML = '<form method="dialog"><h2>All sections</h2><div class="mgrid">' + items + '</div>' + (window.__installEvt || isIOS() ? '<p style="margin-top:14px"><button type="button" class="btn p" id="inst" style="width:100%">📲 Install the app on this phone</button></p>' : '') + '<p style="margin-top:10px"><button type="button" class="btn p" data-act="family" style="width:100%;margin-bottom:8px">👨‍👩‍👧 Share with family · Google</button><button type="button" class="btn" data-act="theme" style="width:100%;margin-bottom:8px">🎨 Colours & themes</button><button type="button" class="btn" data-act="lang" style="width:100%">🌐 ' + (LOCALE ? 'English' : 'Português') + '</button></p><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" value="x">Close</button></div></form>';
+    dlg.innerHTML = '<form method="dialog"><h2>All sections</h2><div class="mgrid">' + items + '</div>' + (window.__installEvt || isIOS() ? '<p style="margin-top:14px"><button type="button" class="btn p" id="inst" style="width:100%">📲 Install the app on this phone</button></p>' : '') + '<p style="margin-top:10px"><button type="button" class="btn p" data-act="family" style="width:100%;margin-bottom:8px">👨‍👩‍👧 Share with family · Google</button><button type="button" class="btn" data-act="theme" style="width:100%;margin-bottom:8px">🎨 Colours & themes</button><button type="button" class="btn" data-act="lang" style="width:100%;margin-bottom:8px">🌐 ' + (LOCALE ? 'English' : 'Português') + '</button><button type="button" class="btn" data-act="help" style="width:100%">' + T2('Help and feedback', 'Ajuda e sugestões') + '</button></p><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" value="x">Close</button></div></form>';
     dlg.onclose = null; dlg.showModal(); dlg.querySelectorAll('a.mrow').forEach(function (a) { a.onclick = function () { dlg.close('x'); }; });
     var i = dlg.querySelector('#inst'); if (i) i.onclick = installApp;
   }
@@ -411,6 +411,24 @@
     var b = function (k, t, d) { return '<button type="button" class="qa" data-qa="' + k + '"><b>' + t + '</b><span>' + d + '</span></button>'; };
     dlg.innerHTML = '<form method="dialog"><h2>Add something</h2><div class="qgrid">' + '<button type="button" class="qa" id="qdoc" style="grid-column:1/-1"><b>📷 Invoice or receipt</b><span>Photo or PDF of any invoice — the AI fills it in</span></button>' + b('bill', '🧾 Bill', 'Electricity, water, gas, internet…') + b('purchase', '🛒 Purchase', 'Shopping, food, anything') + b('scan', '📷 Receipt', 'Photo → expense, automatic') + b('expense', '💸 Expense', 'Type it in') + b('income', '💰 Income', 'Salary or other') + b('sub', '🔁 Subscription', 'Netflix, gym, IPTV…') + b('loan', '🏦 Loan', 'Mortgage, car, credit') + b('invoice', '📄 Invoice', 'Bill a client') + b('goal', '🎯 Savings goal', 'Holidays, emergency fund') + b('spending', '📊 Save more', 'See where to cut') + '</div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" value="x">Close</button></div></form>';
     dlg.onclose = null; dlg.showModal(); dlg.querySelectorAll('[data-qa]').forEach(function (b2) { b2.onclick = function () { quickAdd(b2.dataset.qa); }; }); var qd = dlg.querySelector('#qdoc'); if (qd) qd.onclick = function () { addDocSheet(); };
+  }
+  /* Help request, sent from inside the app to the AW support list. Never sends anything from the user's accounts. */
+  function helpSheet() {
+    if (dlg.open) dlg.close('x');
+    dlg.innerHTML = '<form><h2>' + T2('Help and feedback', 'Ajuda e sugestões') + '</h2><label for="hpT">' + T2('What happened or what is missing?', 'O que aconteceu ou o que falta?') + '</label><textarea id="hpT" rows="5" maxlength="3000"></textarea><label for="hpC" style="margin-top:10px;display:block">' + T2('Email or phone so we can reply', 'Email ou telemóvel para te respondermos') + '</label><input id="hpC" maxlength="120" autocomplete="email"><p class="mut" id="hpS" role="status">' + T2('The app version and device model go with it. None of your accounts or amounts.', 'Vai junto a versão da app e o modelo do aparelho. Nada das tuas contas nem dos valores.') + '</p><div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" id="hpX">' + T2('Cancel', 'Cancelar') + '</button><button class="btn p" id="hpG">' + T2('Send', 'Enviar') + '</button></div></form>';
+    dlg.onclose = null; dlg.showModal();
+    dlg.querySelector('#hpX').onclick = function () { dlg.close('x'); };
+    dlg.querySelector('form').onsubmit = function (e) {
+      e.preventDefault();
+      var tx = dlg.querySelector('#hpT').value.trim(), st = dlg.querySelector('#hpS'), go = dlg.querySelector('#hpG'), dev = lsGet('ledgerly.dev');
+      if (tx.length < 5) { st.textContent = T2('Write a little more, please.', 'Escreve um pouco mais, por favor.'); return; }
+      if (!dev) { dev = Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(8)), function (b) { return b.toString(16).padStart(2, '0'); }).join(''); lsSet('ledgerly.dev', dev); }
+      go.disabled = true; st.textContent = T2('Sending…', 'A enviar…');
+      fetch('https://europe-west1-aw-sites-e31c3.cloudfunctions.net/playerSuporte?app=onyx', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto: tx, contacto: dlg.querySelector('#hpC').value.trim(), dev: dev, diag: { app: 'Onyx ' + (window.Capacitor ? 'Android' : 'web'), aparelho: ((/;\s*([^;)]+?)\s+Build\//.exec(navigator.userAgent) || [])[1] || navigator.platform || '').slice(0, 40) } }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw { m: j.erro }; }); })
+        .then(function () { dlg.close('x'); toast(T2('Sent, thank you', 'Recebido, obrigado')); })
+        .catch(function (x) { go.disabled = false; st.textContent = x.m || T2('Could not send. Check your connection and try again.', 'Não deu para enviar. Confirma a internet e tenta outra vez.'); });
+    };
   }
   function isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.navigator.standalone; }
   function installApp() {
@@ -420,7 +438,7 @@
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__installEvt = e; var b = $('#installbtn'); if (b) b.hidden = false; });
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-act]'); if (!t) return; var a = t.dataset.act;
-    if (a === 'glogin') { if (dlg.open) dlg.close('x'); acctLogin(); } else if (a === 'theme') themeSheet(); else if (a === 'search') searchSheet(); else if (a === 'lang') { try { localStorage.setItem('ledgerly.lang', localStorage.getItem('ledgerly.lang') === 'pt' ? 'en' : 'pt'); } catch (e) { } location.reload(); } else if (a === 'quick') quickSheet(); else if (a === 'adddoc') addDocSheet(); else if (a === 'more') moreSheet(); else if (a === 'install') installApp(); else if (a === 'family') { if (dlg.open) dlg.close('x'); var jump = function () { var f = $('#family'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; if (location.hash !== '#/settings') { location.hash = '#/settings'; setTimeout(jump, 250); } else jump(); }
+    if (a === 'glogin') { if (dlg.open) dlg.close('x'); acctLogin(); } else if (a === 'theme') themeSheet(); else if (a === 'search') searchSheet(); else if (a === 'lang') { try { localStorage.setItem('ledgerly.lang', localStorage.getItem('ledgerly.lang') === 'pt' ? 'en' : 'pt'); } catch (e) { } location.reload(); } else if (a === 'quick') quickSheet(); else if (a === 'adddoc') addDocSheet(); else if (a === 'more') moreSheet(); else if (a === 'install') installApp(); else if (a === 'help') helpSheet(); else if (a === 'family') { if (dlg.open) dlg.close('x'); var jump = function () { var f = $('#family'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; if (location.hash !== '#/settings') { location.hash = '#/settings'; setTimeout(jump, 250); } else jump(); }
   });
 
 
